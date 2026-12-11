@@ -74,5 +74,6 @@ tar --zstd -cf "$OUT" -C "$TMP" .
 echo "Done: $OUT ($(du -h "$OUT" | cut -f1))"
 echo
 echo "On the target machine:"
-echo "  tar -xf $(basename "$OUT")"
-echo "  cd bundle-dir && ./install-bsa-fedora.sh"
+echo "  mkdir -p ~/juce-wine-bundle"
+echo "  tar -xf $(basename "$OUT") -C ~/juce-wine-bundle"
+echo "  cd ~/juce-wine-bundle && ./install-bsa-fedora.sh"

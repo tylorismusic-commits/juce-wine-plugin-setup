@@ -47,7 +47,9 @@ The Hub/plugin fixes are portable. Build a bundle on a working machine:
 Copy `juce-wine-bundle.tar.zst` to the Fedora PC, then:
 
 ```bash
-tar -xf juce-wine-bundle.tar.zst
+mkdir -p ~/juce-wine-bundle
+tar -xf juce-wine-bundle.tar.zst -C ~/juce-wine-bundle
+cd ~/juce-wine-bundle
 ./install-bsa-fedora.sh --tray
 ```
 
