@@ -30,9 +30,18 @@ Fix: use **DXVK 2.7.1** (`winetricks dxvk2071`). DXVK 2.6.1 renders but loses mo
 
 ### 3. Activation links crash the DAW
 
-Plugins using browser-based activation call `ShellExecuteW -> winebrowser -> xdg-open`. Wine can block on the browser process, or the focus change can crash the plugin.
+Plugins using browser-based activation call `ShellExecuteW -> winebrowser -> <browser>`. By default winebrowser tries `xdg-open` and friends, but that path is fragile (and a shell script cannot be spawned directly by `__wine_unix_spawnvp`).
 
-Fix: a small `xdg-open` shim that logs the URL, detaches the real browser, and returns immediately. The plugin keeps polling the activation server and unlocks normally.
+Fix: tell Wine explicitly which Linux command to use via the registry:
+
+```bash
+wine reg add "HKCU\Software\Wine\WineBrowser" /v Browsers /t REG_SZ \
+  /d "/bin/sh /home/$USER/.local/share/juce-wine-tools/open-url" /f
+```
+
+`open-url` logs the URL to `~/.local/share/juce-wine-tools/urls.log` and execs `/usr/bin/xdg-open`, so the link opens in the **Linux default browser**. The `/bin/sh` prefix is required; winebrowser cannot exec a script directly. The script installs this automatically.
+
+Note: a plugin can still crash **before** calling the browser. BSA Mix Bus (JUCE 8.0.12) stack-overflows in its Moonbase activation code under Wine; the registry redirect is never reached. Activate BSA on Windows and copy its license directory, or use a Windows VM.
 
 ### 4. Clicks stop working after a plugin crash
 
@@ -130,7 +139,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 - Installs DXVK **2.7.1** and `vcrun2022` via winetricks.
 - Writes `DXVK_CONFIG` to `~/.config/environment.d/90-juce-wine.conf`.
 - Installs `~/.local/bin/fix-x-focus`.
-- Installs `~/.local/bin/xdg-open` (detached browser shim; backs up an existing one).
+- Installs `~/.local/bin/xdg-open` (fallback shim) and sets WineBrowser\Browsers to a `/bin/sh` URL logger that opens the Linux default browser.
 - With `--reaper`, writes:
   - `~/.local/bin/reaper` (exports the fix, resets focus, then execs REAPER)
   - `~/.local/share/applications/cockos-reaper.desktop`

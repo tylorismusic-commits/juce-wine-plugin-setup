@@ -335,6 +335,30 @@ SHIM
         chmod +x "$SHIM"
         log "Installed detached browser shim at $SHIM"
     fi
+
+    # The reliable hook: winebrowser reads HKCU\Software\Wine\WineBrowser\Browsers.
+    # Launch a Linux shell explicitly, because __wine_unix_spawnvp cannot execute
+    # a shell script directly.
+    URL_HANDLER="$HOME/.local/share/juce-wine-tools/open-url"
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "    [dry-run] write $URL_HANDLER"
+        echo "    [dry-run] wine reg add HKCU\\Software\\Wine\\WineBrowser Browsers=/bin/sh $URL_HANDLER"
+    else
+        mkdir -p "$(dirname "$URL_HANDLER")"
+        cat > "$URL_HANDLER" <<URL
+#!/bin/sh
+url="\$1"
+log="$HOME/.local/share/juce-wine-tools/urls.log"
+mkdir -p "\$(dirname "\$log")"
+printf '%s %s\\n' "\$(date -Is)" "\$url" >> "\$log"
+exec /usr/bin/xdg-open "\$url"
+URL
+        chmod +x "$URL_HANDLER"
+        WINEPREFIX="$PREFIX" WINEDEBUG=-all "$WINE_BIN" reg add \
+            "HKCU\\Software\\Wine\\WineBrowser" /v Browsers /t REG_SZ \
+            /d "/bin/sh $URL_HANDLER" /f >/dev/null
+        log "Set WineBrowser Browsers -> /bin/sh $URL_HANDLER"
+    fi
 fi
 
 # --- yabridge registration --------------------------------------------------
