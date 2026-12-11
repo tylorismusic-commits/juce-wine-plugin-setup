@@ -4,6 +4,18 @@ Provision or repair a Wine prefix for **JUCE 8/9 Windows VST3 plugins** whose GU
 
 > **New here?** Read [HOW-IT-WORKS.md](HOW-IT-WORKS.md) first — it explains the two fixes in plain English, with a copy-paste Blackhole example.
 
+## Black Salt Audio Hub
+
+The Hub is Avalonia/.NET, not JUCE. If it's a white box, use the Avalonia
+software-rendering hook:
+
+```bash
+WINEPREFIX="$HOME/.wine-eloy" ./build-hub-hook.sh
+WINEPREFIX="$HOME/.wine-eloy" ./run-bsa-hub.sh
+```
+
+Details: **[HUB.md](HUB.md)**.
+
 ## Running plugin installers
 
 BSA/Black Salt installers are JUCE GUI apps. Launch them with the prefix's DXVK fix:
