@@ -60,6 +60,9 @@ Hub, sign in through the browser, click Install for each BSA product, and run
 `yabridgectl sync`.
 
 Full walkthrough: **[FEDORA.md](FEDORA.md)**.
+Replicating on another machine with your own Hub installer:
+**[FROM-SCRATCH.md](FROM-SCRATCH.md)** (no BSA binaries are redistributed).
+
 
 Requirements: Fedora with `sudo`, an internet connection, and your BSA
 account. The prebuilt Hub means no .NET SDK, no Hub installer, and no source
