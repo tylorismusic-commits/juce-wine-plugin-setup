@@ -39,7 +39,14 @@ wine reg add "HKCU\Software\Wine\WineBrowser" /v Browsers /t REG_SZ \
   /d "/bin/sh /home/$USER/.local/share/juce-wine-tools/open-url" /f
 ```
 
-`open-url` logs the URL to `~/.local/share/juce-wine-tools/urls.log` and execs `/usr/bin/xdg-open`, so the link opens in the **Linux default browser**. The `/bin/sh` prefix is required; winebrowser cannot exec a script directly. The script installs this automatically.
+`open-url` logs the URL to `~/.local/share/juce-wine-tools/urls.log` and opens it in the **Linux default browser**. For a Flatpak browser it uses `flatpak run <app> --new-tab`, otherwise `/usr/bin/xdg-open`. The `/bin/sh` prefix is required; winebrowser cannot exec a script directly. The script installs this automatically.
+
+If the plugin shows a spinner, it is waiting for activation. Open the last logged URL manually and complete activation in the browser:
+
+```bash
+url=$(tail -1 ~/.local/share/juce-wine-tools/urls.log | awk '{print $2}')
+flatpak run app.zen_browser.zen --new-tab "$url"   # or: xdg-open "$url"
+```
 
 Note: a plugin can still crash **before** calling the browser. BSA Mix Bus (JUCE 8.0.12) stack-overflows in its Moonbase activation code under Wine; the registry redirect is never reached. Activate BSA on Windows and copy its license directory, or use a Windows VM.
 

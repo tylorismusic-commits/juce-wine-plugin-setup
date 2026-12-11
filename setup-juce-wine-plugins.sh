@@ -351,6 +351,11 @@ url="\$1"
 log="$HOME/.local/share/juce-wine-tools/urls.log"
 mkdir -p "\$(dirname "\$log")"
 printf '%s %s\\n' "\$(date -Is)" "\$url" >> "\$log"
+app="\$(xdg-settings get default-web-browser 2>/dev/null)"
+app="\${app%.desktop}"
+if [ -n "\$app" ] && flatpak info "\$app" >/dev/null 2>&1; then
+    exec flatpak run "\$app" --new-tab "\$url"
+fi
 exec /usr/bin/xdg-open "\$url"
 URL
         chmod +x "$URL_HANDLER"
