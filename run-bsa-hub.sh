@@ -16,15 +16,8 @@ if [ -z "${HUB:-}" ] || [ ! -x "$HUB" ]; then
     exit 1
 fi
 
-WINE_ROOT="$HOME/.local/share/wine-d2d1-dcomp"
-if [ -x "$WINE_ROOT/bin/wine" ] && [ "$PREFIX" = "$HOME/.wine-eloy" ]; then
-    WINE="$WINE_ROOT/bin/wine"
-    WINEPATH="$WINE_ROOT/bin/winepath"
-    unset WINESERVER
-else
-    WINE="wine"
-    WINEPATH="winepath"
-fi
+WINE="wine"
+WINEPATH="winepath"
 
 export WINEPREFIX="$PREFIX"
 export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"

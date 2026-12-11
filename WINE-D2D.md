@@ -1,4 +1,4 @@
-# BSA plugins and the patched Wine (d2d1/dcomp)
+# BSA plugins: separate patched-Wine prefix
 
 Black Salt Audio's current plugins (Mix Bus 1.0.8, Clipper 1.2.4) use JUCE 8
 Direct2D + DirectComposition. On stock Wine 11.x:
@@ -7,57 +7,84 @@ Direct2D + DirectComposition. On stock Wine 11.x:
 - **Clipper** crashes the plugin host with a stack overflow before its window
   appears.
 
-The crash is inside the plugin's text/layout code, triggered by Wine's Direct2D
-/ DirectComposition implementation, not by DXVK or the plugin license. Forcing
-the JUCE software renderer or software images does **not** fix it.
+Forcing JUCE's software renderer or software images does **not** fix this.
 
-## The fix
+## Architecture
 
-Use the `d2d1-dcomp` Wine fork by giang17, which implements the Direct2D 1.3
-and DirectComposition paths JUCE 8 needs:
+| Prefix | Wine | Contents |
+| --- | --- | --- |
+| `~/.wine-eloy` | system Wine (11.23) | BSA Hub, Eloy, Zenbox, Drumforge, other plugins |
+| `~/.wine-bsa` | patched d2d1/dcomp Wine (11.0) | BSA Mix Bus, BSA Clipper |
 
-<https://github.com/giang17/wine/releases>
+The split matters because the patched Wine fixes the BSA GUIs but renders the
+Hub's text with missing glyphs. The Hub needs system Wine; the plugins need the
+patched Wine.
 
-The tested release is `build-11.0-1428-g72a2955fc3` (Wine 11.0).
+`yabridge` chooses the prefix from the Windows plugin path, so the two prefixes
+can coexist. `~/.local/bin/wine-prefix-router` routes by `WINEPREFIX`:
+
+- `.wine-bsa` → `~/.local/share/wine-d2d1-dcomp/bin/wine`
+- everything else → `/usr/bin/wine`
+
+## Install the patched Wine
 
 ```bash
 ./install-wine-d2d.sh
 ```
 
-This installs to `~/.local/share/wine-d2d1-dcomp` and verifies `wine --version`.
+Tested release: `wine-d2d1-dcomp-11.0-1428-g72a2955fc3`
+(<https://github.com/giang17/wine/releases>).
 
-## Scope it to the BSA prefix
+## Create the BSA prefix
 
-The patched Wine is scoped to `~/.wine-eloy` with a `WINELOADER` shim, so other
-Wine prefixes keep the system Wine:
+If the BSA plugins are already installed in `~/.wine-eloy`:
 
 ```bash
-./wine-prefix-router "$@"
+./setup-bsa-prefix.sh
 ```
 
-`install-wine-d2d.sh` copies this to `~/.local/bin/wine-prefix-router`.
-`~/.local/bin/reaper` exports it as `WINELOADER`, and the Hub launcher uses the
-patched Wine directly.
+This creates `~/.wine-bsa`, copies the two BSA bundles and their license files,
+copies the DXVK 2.7.1 DLLs, registers the new VST3 directory with
+`yabridgectl`, and prints the resulting link targets.
 
-## Important
+For a fresh machine, install BSA with the installer inside `~/.wine-bsa`, then
+`yabridgectl add "$HOME/.wine-bsa/drive_c/Program Files/Common Files/VST3"`.
 
-- **Close the old Hub and REAPER before switching.** A Wine prefix can only have
-  one `wineserver` version at a time. If the old Hub (system Wine) is still
-  running in `~/.wine-eloy`, starting the patched Wine fails with
-  `version mismatch`.
-- After switching, launch the Hub with `./run-bsa-hub.sh` and REAPER with the
-  `reaper` wrapper.
-- The patched Wine is Wine 11.0. If a plugin needs a newer Wine bug fix, use a
-  newer `d2d1-dcomp` release and re-run `install-wine-d2d.sh`.
-- `DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"` is still required
-  and is set by both launchers.
+## Launch
 
-## Verified
+`~/.local/bin/reaper` exports `WINELOADER=~/.local/bin/wine-prefix-router`, so
+REAPER's BSA plugins use the patched Wine and everything else uses system Wine.
+Launch REAPER through that wrapper (the desktop entry does).
 
-With the patched Wine, the following render and respond in the `.wine-eloy`
-prefix:
+## Verify
 
-- BSA Mix Bus 1.0.8
-- BSA Clipper 1.2.4
-- Canvas Audio Zenbox (software-patched)
-- The repacked BSA Hub (Avalonia software rendering)
+```bash
+readlink ~/.vst3/yabridge/BSAClipper.vst3/Contents/x86_64-win/BSAClipper.vst3
+# → ~/.wine-bsa/.../BSAClipper.vst3
+```
+
+In REAPER's yabridge log, BSA should show:
+
+```
+wine prefix:  '/home/<user>/.wine-bsa'
+wine version: '11.0-1428-g72a2955fc3'
+```
+
+## If the Hub font breaks
+
+Switching `~/.wine-eloy` to the patched Wine makes its prefix update drop some
+font registrations (Arial, Courier New, Tahoma, Times New Roman, Webdings).
+The Hub then renders text with missing glyphs. Restore them with:
+
+```bash
+./fix-eloy-fonts.sh
+```
+
+In normal use the patched Wine only touches `~/.wine-bsa`, so this should not
+recur.
+
+## Note on licenses
+
+The BSA licenses are copied into `~/.wine-bsa`. If the Hub (running in
+`~/.wine-eloy`) re-activates and writes new license files, copy them into the
+matching paths under `~/.wine-bsa`.

@@ -46,6 +46,5 @@ echo
 echo "Installed: $DEST"
 "$DEST/bin/wine" --version
 echo
-echo "Close any running Hub/REAPER in ~/.wine-eloy first, then relaunch:"
-echo "  ./run-bsa-hub.sh"
-echo "  ~/.local/bin/reaper"
+echo "Next: ./setup-bsa-prefix.sh"
+echo "Then launch REAPER with ~/.local/bin/reaper."

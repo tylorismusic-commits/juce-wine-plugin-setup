@@ -22,15 +22,18 @@ The Hub then renders, signs in, and activates products. Details:
 
 BSA's current plugins use JUCE 8 Direct2D + DirectComposition. On stock Wine,
 Mix Bus glitches/closes and Clipper crashes before its window opens. The
-software-renderer patch does not fix this. Use the **d2d1/dcomp-patched Wine**
-fork, scoped to the `.wine-eloy` prefix:
+software-renderer patch does not fix this.
+
+Use the **d2d1/dcomp-patched Wine** in a separate `~/.wine-bsa` prefix, while
+keeping the Hub and other plugins on system Wine in `~/.wine-eloy`:
 
 ```bash
 ./install-wine-d2d.sh
+./setup-bsa-prefix.sh
 ```
 
-This installs the patched Wine and a `WINELOADER` shim; the `reaper` wrapper and
-`run-bsa-hub.sh` already use it. Details: **[WINE-D2D.md](WINE-D2D.md)**.
+`wine-prefix-router` routes yabridge hosts by prefix. Details:
+**[WINE-D2D.md](WINE-D2D.md)**.
 
 ## Wine tray icons in the bar
 
