@@ -3,6 +3,9 @@
 This is the quickest path. It installs Fedora's Wine, prebuilt yabridge, the
 patched d2d1/dcomp Wine, a repacked signed Hub, and the BSA plugin prefix.
 
+On Arch, use [ARCH.md](ARCH.md) and `./install-bsa-arch.sh` instead; the bundle
+layout is the same.
+
 > **Do not publish the bundle repo publicly.** The bundle contains Black Salt
 > Audio's proprietary Hub binary. Keep the bundle repo private and use it only
 > for your own machines.

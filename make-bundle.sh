@@ -39,9 +39,10 @@ rm -f "$TMP/hub/Black Salt Audio Hub (Wine)/BlackSaltAudioHub.exe.unsigned"
 rm -f "$TMP/hub/Black Salt Audio Hub (Wine)/"*.pdb
 
 echo "==> Copying scripts"
-for f in install-bsa-fedora.sh install-browser-handler.sh install-wine-d2d.sh \
-         wine-prefix-router run-bsa-hub.sh wine-sni-bridge.service \
-         WINE-D2D.md HUB.md TRAY.md FEDORA.md FROM-SCRATCH.md README.md; do
+for f in install-bsa-fedora.sh install-bsa-arch.sh install-browser-handler.sh \
+         install-wine-d2d.sh wine-prefix-router run-bsa-hub.sh \
+         wine-sni-bridge.service WINE-D2D.md HUB.md TRAY.md ARCH.md \
+         FEDORA.md FROM-SCRATCH.md README.md; do
     src="$(dirname "$0")/$f"
     [ -f "$src" ] && cp -a "$src" "$TMP/"
 done
@@ -80,4 +81,5 @@ echo
 echo "On the target machine:"
 echo "  mkdir -p ~/juce-wine-bundle"
 echo "  tar -xf $(basename "$OUT") -C ~/juce-wine-bundle"
-echo "  cd ~/juce-wine-bundle && ./install-bsa-fedora.sh"
+echo "  cd ~/juce-wine-bundle && ./install-bsa-arch.sh      # Arch"
+echo "                           ./install-bsa-fedora.sh   # Fedora"

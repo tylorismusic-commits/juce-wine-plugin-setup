@@ -11,6 +11,7 @@ This repo also carries the verified fix for **Black Salt Audio Hub** and its
 
 | I want to… | Read |
 | --- | --- |
+| Set up an **Arch** PC (the verified setup) | **[ARCH.md](ARCH.md)** |
 | Set up a **Fedora 44/45** PC in one command | **[FEDORA.md](FEDORA.md)** |
 | Replicate on another PC using **my own Hub installer** | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** |
 | Fix **BSA plugins** already installed here | **[WINE-D2D.md](WINE-D2D.md)**, then `./setup-bsa-prefix.sh` |
@@ -35,6 +36,7 @@ More, including Zenbox and a fresh-prefix sign-in test:
 
 | File | What it covers | Read when |
 | --- | --- | --- |
+| **[ARCH.md](ARCH.md)** | Arch packages, verified versions, `.wine-eloy`/`.wine-bsa` layout, one-command install | This machine or another Arch PC |
 | **[FEDORA.md](FEDORA.md)** | Portable bundle, Fedora 44/45 install, USB/private GitHub download, troubleshooting | Moving to another PC |
 | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** | Rebuilding the Hub from your own official BSA installer | Someone else wants to replicate |
 | **[WINE-D2D.md](WINE-D2D.md)** | Why BSA needs the d2d1/dcomp-patched Wine, `.wine-bsa` layout, verification | Mix Bus glitches or Clipper/CR-1 won't open |
@@ -48,6 +50,7 @@ More, including Zenbox and a fresh-prefix sign-in test:
 
 | Script | What it does | Typical command |
 | --- | --- | --- |
+| `install-bsa-arch.sh` | One-command Arch setup from the portable bundle | `./install-bsa-arch.sh --tray` |
 | `install-bsa-fedora.sh` | One-command Fedora setup from the portable bundle | `./install-bsa-fedora.sh --tray` |
 | `install-wine-d2d.sh` | Installs the d2d1/dcomp-patched Wine + WINELOADER router | `./install-wine-d2d.sh` |
 | `setup-bsa-prefix.sh` | Copies BSA plugins/licenses/Hub from `.wine-eloy` into `.wine-bsa` | `./setup-bsa-prefix.sh` |
@@ -76,7 +79,7 @@ installers under the same patched Wine.
 
 ## Quick commands
 
-### Fedora / another PC
+### Arch / Fedora / another PC
 
 ```bash
 ./make-bundle.sh
@@ -84,7 +87,8 @@ installers under the same patched Wine.
 mkdir -p ~/juce-wine-bundle
 tar -xf juce-wine-bundle.tar.zst -C ~/juce-wine-bundle
 cd ~/juce-wine-bundle
-./install-bsa-fedora.sh --tray
+./install-bsa-arch.sh --tray      # Arch
+# or: ./install-bsa-fedora.sh --tray
 ```
 
 ### This machine, BSA already installed
@@ -143,6 +147,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 ```text
 .
 ├── README.md                 ← this index
+├── ARCH.md                   ← Arch packages and verified setup
 ├── FEDORA.md                 ← portable bundle on Fedora 44/45
 ├── FROM-SCRATCH.md           ← rebuild from your own Hub installer
 ├── WINE-D2D.md               ← patched-Wine prefix for BSA plugins
@@ -153,6 +158,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 ├── docs/
 │   ├── SCREENSHOTS.md        ← gallery and captions
 │   └── screenshots/          ← PNGs used above
+├── install-bsa-arch.sh
 ├── install-bsa-fedora.sh
 ├── install-wine-d2d.sh
 ├── setup-bsa-prefix.sh
