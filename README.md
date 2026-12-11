@@ -4,7 +4,7 @@ Provision or repair a Wine prefix for **JUCE 8/9 Windows VST3 plugins** whose GU
 
 ## The problem
 
-JUCE 8+ uses Direct2D for window rendering. On Windows it asks DXGI for a **composition swap chain**. Older Wine/DXVK builds don't implement `CreateSwapChainForComposition`, so the editor window is created but never painted:
+JUCE 8+ uses Direct2D for window rendering. On Windows it asks DXGI for a **composition swap chain**. Wine/DXVK may not implement `CreateSwapChainForComposition`, so the editor window is created but never painted:
 
 ```
 DxgiFactory::CreateSwapChainForComposition: Not implemented
@@ -12,18 +12,17 @@ DxgiFactory::CreateSwapChainForComposition: Not implemented
 
 The result is a white plugin window even though the plugin processes audio normally.
 
-### The fix
+## The fix
 
-Use a recent **DXVK 3.x** in the prefix. Newer DXVK handles the composition swap chain and the GUI renders normally.
+Older JUCE 8.x builds need this DXVK override:
 
-For older DXVK builds, this compatibility option also works:
-
-```ini
-[dxgi]
-enableDummyCompositionSwapchain = True
+```
+DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
 ```
 
-This script installs/updates DXVK, applies that fallback, installs the VC++ runtime, and registers the prefix with yabridge.
+**It must be in the DAW's environment**, because the DAW passes it to every yabridge host it launches. A `dxvk.conf` placed next to `yabridge-host.exe` is *not* reliably read — verified with Zenbox (JUCE 8.0.12) and Drumforge (JUCE 8.0.8), which stay white that way.
+
+This script installs/updates DXVK, installs the VC++ runtime, writes the environment variable, and registers the prefix with yabridge. It can also create a REAPER launcher that exports the variable.
 
 ## Requirements
 
@@ -47,19 +46,21 @@ sudo dnf install yabridge yabridgectl
 ```bash
 chmod +x setup-juce-wine-plugins.sh
 
-# Retrofit an existing prefix
-./setup-juce-wine-plugins.sh --prefix ~/.wine --global-env
+# Retrofit an existing prefix, and add a REAPER launcher
+./setup-juce-wine-plugins.sh --prefix ~/.wine --reaper
 
 # Create a fresh dedicated prefix
-./setup-juce-wine-plugins.sh --prefix ~/.wine-plugins --create --global-env
+./setup-juce-wine-plugins.sh --prefix ~/.wine-plugins --create --reaper
 
 # Also install an MSI (e.g. Eloy Drums)
-./setup-juce-wine-plugins.sh --prefix ~/.wine-plugins --create \
+./setup-juce-wine-plugins.sh --prefix ~/.wine-plugins --create --reaper \
   --install-msi "/path/to/Eloy Drums 1.2.1 Windows.msi"
 
 # Show what would happen without changing anything
 ./setup-juce-wine-plugins.sh --prefix ~/.wine --dry-run
 ```
+
+After running, **restart the DAW** (or log out/in). Then rescan VST3 plugins; yabridge plugins live in `~/.vst3/yabridge`.
 
 Run `./setup-juce-wine-plugins.sh --help` for all options.
 
@@ -74,22 +75,24 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 | `--no-dxvk` | Skip `winetricks dxvk` |
 | `--fonts` | Also install core fonts |
 | `--no-yabridge` | Do not add/sync with `yabridgectl` |
-| `--global-env` | Write `DXVK_CONFIG` to `~/.config/environment.d/` |
+| `--no-global-env` | Do not write `~/.config/environment.d/90-juce-wine.conf` |
+| `--reaper` | Create `~/.local/bin/reaper` and a desktop entry that export the fix |
+| `--reaper-bin PATH` | REAPER binary for `--reaper` (default `/usr/lib/REAPER/reaper`) |
 | `--dry-run` | Print actions without changing anything |
 
 ## What it changes
 
 - Creates a win64 prefix (only with `--create`) and sets Windows 10 mode.
 - Installs `dxvk` and `vcrun2022` via winetricks.
-- Writes the composition-swapchain fallback to:
-  - `~/.local/share/yabridge/dxvk.conf`
-  - `<prefix>/dxvk.conf`
-- Optionally writes `~/.config/environment.d/90-juce-wine.conf`.
+- Writes `DXVK_CONFIG` to `~/.config/environment.d/90-juce-wine.conf`.
+- With `--reaper`, writes:
+  - `~/.local/bin/reaper` (exports `DXVK_CONFIG`, then execs REAPER)
+  - `~/.local/share/applications/cockos-reaper.desktop` (menu entry using the wrapper)
 - Adds the prefix's VST3 directory to `yabridgectl` and runs `yabridgectl sync`.
 
 ## Notes and caveats
 
-- **DXVK 3.x usually fixes this without any override.** The `dxvk.conf` entry is a harmless fallback for older DXVK.
+- **JUCE versions differ.** Eloy Drums (JUCE 9.0.1) renders under Wine without the override; Zenbox (8.0.12) and Drumforge (8.0.8) need it.
 - **Wine 10/11 + yabridge 5.1.1 release builds** can be unstable. If `yabridgectl sync` fails, use a yabridge development build or Wine 9.21.
 - **Some plugins still crash** because Wine's Direct2D implementation is incomplete. Example: Drumforge **DF-Q 2** (JUCE 8.0.8) hits `d2d_device_context_DrawImage: Unhandled image` and then a page fault. That is a Wine limitation, not a prefix or DXVK configuration issue.
 - This only configures the runtime. Plugin installers, licenses, and content downloads remain your responsibility.

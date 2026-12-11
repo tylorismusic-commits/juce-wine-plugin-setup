@@ -2,10 +2,13 @@
 # setup-juce-wine-plugins.sh
 #
 # Prepare or repair a Wine prefix for JUCE 8/9 Windows VST3 plugins whose GUIs
-# appear as a white/blank box under Wine.  The usual cause is JUCE's Direct2D
-# renderer asking DXGI for a composition swap chain, which older Wine/DXVK
-# builds do not implement.  Newer DXVK (3.x) handles it; older DXVK needs
-# dxgi.enableDummyCompositionSwapchain = True.
+# appear as a white/blank box under Wine.  The cause is JUCE's Direct2D
+# renderer asking DXGI for a composition swap chain, which Wine/DXVK may not
+# implement.  Some JUCE builds (e.g. 9.x) fall back to software under Wine;
+# older JUCE 8.x builds do not and need this override in the DAW environment:
+#     DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
+# A dxvk.conf next to yabridge-host is NOT reliably read (verified with
+# Zenbox 8.0.12 and Drumforge 8.0.8).
 #
 # Tested on Arch (Wine 11.x, DXVK 3.2.1, yabridge 5.1.1-git); intended for
 # Fedora with the distro Wine or a WineHQ/Wine-Staging build.
@@ -36,7 +39,9 @@ DRY_RUN=0
 DO_DXVK=1
 DO_FONTS=0
 DO_YABRIDGE=1
-GLOBAL_ENV=0
+GLOBAL_ENV=1
+REAPER=0
+REAPER_BIN="${REAPER_BIN:-/usr/lib/REAPER/reaper}"
 MSI=""
 PLUGIN_DIR=""
 
@@ -55,20 +60,24 @@ Options:
   --no-dxvk              Skip winetricks dxvk
   --fonts                Also install corefonts (slower, more downloads)
   --no-yabridge          Do not add/sync yabridgectl
-  --global-env           Also write ~/.config/environment.d/90-juce-wine.conf
+  --no-global-env        Do not write ~/.config/environment.d/90-juce-wine.conf
+  --reaper               Create a REAPER launcher wrapper + desktop entry
+  --reaper-bin PATH      REAPER binary for --reaper
+                         (default: /usr/lib/REAPER/reaper)
   --dry-run              Print actions without changing anything
   -h, --help             Show this help
 
 What it does:
   1. Creates a win64 prefix (with --create) and sets Windows 10 mode.
   2. Installs DXVK + vcrun2022 through winetricks (unless --no-dxvk).
-  3. Writes the DUMMY composition-swapchain setting for older DXVK builds.
+  3. Sets DXVK_CONFIG in the session environment (unless --no-global-env),
+     and optionally creates a REAPER launcher that exports it.
   4. Registers the prefix's VST3 directory with yabridgectl and syncs.
   5. Optionally installs an MSI.
 
 Notes:
-  * DXVK 3.x normally fixes JUCE Direct2D GUIs without any override.  The
-    dxvk.conf entry is a harmless compatibility fallback for DXVK 2.x.
+  * DXVK_CONFIG must be in the DAW process environment.  A dxvk.conf next to
+    yabridge-host.exe is not sufficient for older JUCE 8.x plugins.
   * Some plugins (e.g. Drumforge DF-Q 2, JUCE 8.0.8) still crash inside Wine's
     D2D image code; that is a Wine limitation, not a prefix problem.
   * Wine >= 10 with yabridge 5.1.1 release builds can be unstable.  If sync
@@ -100,6 +109,9 @@ while [ $# -gt 0 ]; do
         --fonts)        DO_FONTS=1; shift ;;
         --no-yabridge)  DO_YABRIDGE=0; shift ;;
         --global-env)   GLOBAL_ENV=1; shift ;;
+        --no-global-env) GLOBAL_ENV=0; shift ;;
+        --reaper)       REAPER=1; shift ;;
+        --reaper-bin)   REAPER_BIN="${2:?--reaper-bin needs a value}"; shift 2 ;;
         --dry-run)      DRY_RUN=1; shift ;;
         -h|--help)      usage; exit 0 ;;
         *) die "Unknown option: $1 (see --help)" ;;
@@ -179,47 +191,64 @@ if [ "$DO_FONTS" -eq 1 ]; then
     wt corefonts
 fi
 
-# --- DXVK compatibility setting --------------------------------------------
-# Newer DXVK handles composition swap chains directly.  Older builds need this
-# option, and it is harmless on newer builds.
-write_dxvk_conf() {
-    local file="$1"
-    if [ "$DRY_RUN" -eq 1 ]; then
-        echo "    [dry-run] write $file"
-        return
-    fi
-    mkdir -p "$(dirname "$file")"
-    if [ -f "$file" ] && grep -q 'enableDummyCompositionSwapchain' "$file"; then
-        log "DXVK setting already present in $file"
-        return
-    fi
-    {
-        echo ""
-        echo "# Added by setup-juce-wine-plugins.sh for JUCE Direct2D under Wine"
-        echo "[dxgi]"
-        echo "enableDummyCompositionSwapchain = True"
-    } >> "$file"
-    log "Wrote DXVK compatibility setting to $file"
-}
+# --- Runtime environment ----------------------------------------------------
+# DXVK_CONFIG has to be inherited by the DAW, which then passes it to every
+# yabridge host it launches.  A dxvk.conf placed next to yabridge-host.exe is
+# not enough for older JUCE 8.x plugins (tested with Zenbox and Drumforge).
 
-YABRIDGE_HOME="${YABRIDGE_HOME:-$HOME/.local/share/yabridge}"
-if [ -d "$YABRIDGE_HOME" ]; then
-    write_dxvk_conf "$YABRIDGE_HOME/dxvk.conf"
-else
-    warn "yabridge not found at $YABRIDGE_HOME; skipping yabridge dxvk.conf"
-fi
-write_dxvk_conf "$PREFIX/dxvk.conf"
-
+ENV_FILE="$HOME/.config/environment.d/90-juce-wine.conf"
 if [ "$GLOBAL_ENV" -eq 1 ]; then
-    ENV_FILE="$HOME/.config/environment.d/90-juce-wine.conf"
     if [ "$DRY_RUN" -eq 1 ]; then
         echo "    [dry-run] write $ENV_FILE"
     else
         mkdir -p "$(dirname "$ENV_FILE")"
         if ! grep -q 'enableDummyCompositionSwapchain' "$ENV_FILE" 2>/dev/null; then
             printf 'DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"\n' >> "$ENV_FILE"
-            log "Wrote $ENV_FILE (takes effect on next login)"
+            log "Wrote $ENV_FILE (applies to new sessions; log out/in)"
+        else
+            log "DXVK_CONFIG already present in $ENV_FILE"
         fi
+    fi
+fi
+
+if [ "$REAPER" -eq 1 ]; then
+    WRAPPER="$HOME/.local/bin/reaper"
+    DESKTOP="$HOME/.local/share/applications/cockos-reaper.desktop"
+
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "    [dry-run] write $WRAPPER"
+        echo "    [dry-run] write $DESKTOP"
+    else
+        [ -x "$REAPER_BIN" ] || warn "REAPER binary not found: $REAPER_BIN"
+        mkdir -p "$(dirname "$WRAPPER")" "$(dirname "$DESKTOP")"
+
+        if [ -f "$WRAPPER" ] && ! grep -q 'DXVK composition' "$WRAPPER" 2>/dev/null; then
+            cp -a "$WRAPPER" "$WRAPPER.bak.$(date +%s)"
+            warn "Backed up existing $WRAPPER"
+        fi
+
+        cat > "$WRAPPER" <<WRAP
+#!/bin/sh
+# Launch REAPER with the DXVK composition-swapchain fix for JUCE 8.x plugins.
+export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
+exec "$REAPER_BIN" "\$@"
+WRAP
+        chmod +x "$WRAPPER"
+
+        cat > "$DESKTOP" <<DESK
+[Desktop Entry]
+Encoding=UTF-8
+Type=Application
+Name=REAPER
+Comment=REAPER (with JUCE/DXVK composition fix)
+Categories=Audio;Video;AudioVideo;AudioVideoEditing;Recorder;
+Exec=$WRAPPER %F
+Icon=cockos-reaper
+MimeType=application/x-reaper-project;application/x-reaper-project-backup;application/x-reaper-theme;application/x-reaper-pkg
+StartupWMClass=REAPER
+DESK
+
+        log "Created $WRAPPER and $DESKTOP"
     fi
 fi
 
@@ -265,11 +294,12 @@ if [ "$DRY_RUN" -eq 0 ]; then
     cat <<EOF
 
 Next steps:
-  1. Start your DAW from a session that inherits the environment
-     (log out/in if you used --global-env).
+  1. Launch your DAW with DXVK_CONFIG in its environment.  Either log out/in
+     (environment.d), use the --reaper wrapper, or start it manually:
+       DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True" <daw-command>
   2. Rescan VST3 plugins; yabridge plugins live in ~/.vst3/yabridge.
   3. If a plugin still shows a white box, check the Wine stderr log for:
        DxgiFactory::CreateSwapChainForComposition: Not implemented
-     That means DXVK is too old or not active in that prefix.
+     That means DXVK_CONFIG is not reaching the yabridge host.
 EOF
 fi
