@@ -2,6 +2,23 @@
 
 Provision or repair a Wine prefix for **JUCE 8/9 Windows VST3 plugins** whose GUIs show up as a **white/blank box**, crash, or stop responding to clicks under Wine, typically when loaded through [yabridge](https://github.com/robbert-vdh/yabridge).
 
+> **New here?** Read [HOW-IT-WORKS.md](HOW-IT-WORKS.md) first — it explains the two fixes in plain English, with a copy-paste Blackhole example.
+
+## Quick start: repair the primary prefix and patch Blackhole
+
+```bash
+cd ~
+./setup-juce-wine-plugins.sh \
+  --prefix "$HOME/.wine" \
+  --reaper \
+  --patch-plugin "$HOME/.wine/drive_c/Program Files/Common Files/VST3/Eventide/Blackhole.vst3/Contents/x86_64-win/Blackhole.vst3"
+```
+
+Drop `--reaper` if you don't use REAPER. This does the runtime fixes for the
+whole prefix and applies the software-renderer patch to Blackhole only.
+
+
+
 ## Problems this fixes
 
 ### 1. White/blank GUI
