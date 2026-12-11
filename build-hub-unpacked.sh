@@ -20,17 +20,19 @@
 set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PREFIX="${WINEPREFIX:-$HOME/.wine-eloy}"
+SRC_PREFIX="${HUB_SRC_PREFIX:-$HOME/.wine-eloy}"
+PREFIX="${WINEPREFIX:-$HOME/.wine-bsa}"
 DOTNET="${DOTNET:-$HOME/.dotnet-sdk/dotnet}"
 [ -x "$DOTNET" ] || DOTNET="$(command -v dotnet || true)"
 [ -n "$DOTNET" ] || { echo "dotnet not found (set DOTNET=...)" >&2; exit 1; }
 command -v python3 >/dev/null || { echo "python3 is required" >&2; exit 1; }
 
-HUB_SRC="$(find "$PREFIX/drive_c/users" -maxdepth 6 -type d -path '*Programs/Black Salt Audio Hub' 2>/dev/null | head -n1)"
-[ -n "$HUB_SRC" ] || { echo "BSA Hub is not installed in $PREFIX" >&2; exit 1; }
-REL="${HUB_SRC#"$PREFIX/drive_c/users/"}"
+HUB_SRC="$(find "$SRC_PREFIX/drive_c/users" -maxdepth 6 -type d -path '*Programs/Black Salt Audio Hub' 2>/dev/null | head -n1)"
+[ -n "$HUB_SRC" ] || { echo "BSA Hub is not installed in $SRC_PREFIX" >&2; exit 1; }
+REL="${HUB_SRC#"$SRC_PREFIX/drive_c/users/"}"
 USER_DIR="${REL%%/*}"
 DEST="$PREFIX/drive_c/users/$USER_DIR/AppData/Local/Programs/Black Salt Audio Hub (Wine)"
+mkdir -p "$(dirname "$DEST")"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT INT TERM
@@ -134,6 +136,14 @@ for f in av_libglesv2.dll libSkiaSharp.dll libHarfBuzzSharp.dll \
     [ -f "$HUB_SRC/$f" ] && cp -a "$HUB_SRC/$f" "$DEST/"
 done
 rm -f "$DEST/BlackSaltAudioHub.pdb"
+
+# The Hub install helper only accepts a caller signed by a self-signed
+# "Moonbase LLC" certificate. Sign the apphost so Hub installs work.
+if [ -x "$SCRIPT_DIR/sign-hub.sh" ]; then
+    "$SCRIPT_DIR/sign-hub.sh" "$DEST/BlackSaltAudioHub.exe"
+else
+    echo "WARNING: sign-hub.sh not found; Hub installs will be rejected." >&2
+fi
 
 echo
 echo "Installed: $DEST"

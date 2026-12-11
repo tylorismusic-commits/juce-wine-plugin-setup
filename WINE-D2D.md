@@ -13,8 +13,8 @@ Forcing JUCE's software renderer or software images does **not** fix this.
 
 | Prefix | Wine | Contents |
 | --- | --- | --- |
-| `~/.wine-eloy` | system Wine (11.23) | BSA Hub, Eloy, Zenbox, Drumforge, other plugins |
-| `~/.wine-bsa` | patched d2d1/dcomp Wine (11.0) | BSA Mix Bus, BSA Clipper |
+| `~/.wine-eloy` | system Wine (11.23) | Eloy, Zenbox, Drumforge, original Hub install (source) |
+| `~/.wine-bsa` | patched d2d1/dcomp Wine (11.0) | BSA Hub, Mix Bus, Clipper, CR-1 |
 
 The split matters because the patched Wine fixes the BSA GUIs but renders the
 Hub's text with missing glyphs. The Hub needs system Wine; the plugins need the
@@ -43,9 +43,10 @@ If the BSA plugins are already installed in `~/.wine-eloy`:
 ./setup-bsa-prefix.sh
 ```
 
-This creates `~/.wine-bsa`, copies the two BSA bundles and their license files,
-copies the DXVK 2.7.1 DLLs, registers the new VST3 directory with
-`yabridgectl`, and prints the resulting link targets.
+This creates `~/.wine-bsa`, copies the BSA bundles and license files, copies
+the DXVK 2.7.1 DLLs, copies the repacked Hub and its session data, registers
+the new VST3 directory with `yabridgectl`, and prints the resulting link
+targets.
 
 For a fresh machine, install BSA with the installer inside `~/.wine-bsa`, then
 `yabridgectl add "$HOME/.wine-bsa/drive_c/Program Files/Common Files/VST3"`.
@@ -55,6 +56,9 @@ For a fresh machine, install BSA with the installer inside `~/.wine-bsa`, then
 `~/.local/bin/reaper` exports `WINELOADER=~/.local/bin/wine-prefix-router`, so
 REAPER's BSA plugins use the patched Wine and everything else uses system Wine.
 Launch REAPER through that wrapper (the desktop entry does).
+
+The Hub launcher (`run-bsa-hub.sh`) defaults to `~/.wine-bsa`, so Hub-driven
+installs also run under the patched Wine.
 
 ## Verify
 

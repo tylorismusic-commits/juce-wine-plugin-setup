@@ -8,14 +8,15 @@ Provision or repair a Wine prefix for **JUCE 8/9 Windows VST3 plugins** whose GU
 
 The Hub is Avalonia/.NET, not JUCE. It ships as a single-file bundle and
 defaults to ANGLE/DirectComposition, which Wine renders as a white box. Repack
-it into a normal self-contained app with software rendering:
+it into a normal self-contained app with software rendering, install it into the
+patched-Wine BSA prefix, and sign it for the install helper:
 
 ```bash
-WINEPREFIX="$HOME/.wine-eloy" ./build-hub-unpacked.sh
-WINEPREFIX="$HOME/.wine-eloy" ./run-bsa-hub.sh
+./build-hub-unpacked.sh
+./run-bsa-hub.sh
 ```
 
-The Hub then renders, signs in, and activates products. Details:
+The Hub then renders, signs in, installs products, and activates them. Details:
 **[HUB.md](HUB.md)**.
 
 ## BSA plugin GUIs (Mix Bus / Clipper)

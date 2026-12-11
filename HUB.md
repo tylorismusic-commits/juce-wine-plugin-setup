@@ -1,13 +1,17 @@
 # Black Salt Audio Hub on Wine
 
-The Hub is a **.NET 10 + Avalonia 11.3.12** app, not JUCE. Under Wine it opens as
-a white box because Avalonia defaults to **ANGLE EGL + WinUIComposition**
-(DirectComposition), which Wine does not present correctly.
+The Hub is a **.NET 10 + Avalonia 11.3.12** app, not JUCE. Under stock Wine it
+opens as a white box because Avalonia defaults to **ANGLE EGL +
+WinUIComposition**, which Wine does not present correctly.
+
+It also runs in the **same prefix as the BSA plugins** (`~/.wine-bsa`) so the
+Hub's install helper and the JUCE installers run under the d2d1/dcomp-patched
+Wine. See [WINE-D2D.md](WINE-D2D.md) for why that matters.
 
 ## The fix: repack the Hub
 
-The Hub ships as a .NET single-file bundle. `build-hub-unpacked.sh` unpacks it
-and rebuilds it as a normal (non-single-file) self-contained application with two
+The original Hub ships as a .NET single-file bundle in `~/.wine-eloy`. The build
+script unpacks it and rebuilds it as a normal self-contained app with two
 Avalonia defaults patched:
 
 | Setting | Default | Patched |
@@ -15,64 +19,72 @@ Avalonia defaults patched:
 | `RenderingMode` | `AngleEgl` | `Software` (Skia) |
 | `CompositionMode` | `WinUIComposition` | `RedirectionSurface` |
 
-That produces a normal, clickable Hub window — no virtual desktop, no DXVK
-tricks, no ANGLE.
+The helper daemon (`Moonbase.Hub.Daemon.exe`) only accepts a caller signed by a
+self-signed `Moonbase LLC` certificate, so the build also signs
+`BlackSaltAudioHub.exe` with a local certificate.
 
 ## Build
 
-Requirements: .NET SDK 10.x, `python3`, network access on first run.
+Requirements: .NET SDK 10.x, `python3`, `java`, `openssl`, network access on
+first run.
 
 ```bash
 # If you only have the .NET runtime:
 curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- \
   --channel 10.0 --install-dir "$HOME/.dotnet-sdk" --no-path
 
-WINEPREFIX="$HOME/.wine-eloy" ./build-hub-unpacked.sh
+./build-hub-unpacked.sh
 ```
+
+Defaults:
+
+- original single-file Hub: `~/.wine-eloy` (`HUB_SRC_PREFIX` to override)
+- install destination: `~/.wine-bsa` (`WINEPREFIX` to override)
 
 The script:
 
 1. publishes a stock `net10.0` self-contained `win-x64` runtime
-2. extracts the Hub's single-file bundle with `sfextract`
-3. patches `Avalonia.Win32.dll` defaults to `Software` + `RedirectionSurface`
+2. extracts the Hub single-file bundle with `sfextract`
+3. patches `Avalonia.Win32.dll` to `Software` + `RedirectionSurface`
 4. merges the native runtime entries (`coreclr.dll`, `clrjit.dll`, …) that the
    single-file `deps.json` omits
-5. installs everything to
-   `~/.../Programs/Black Salt Audio Hub (Wine)/`
+5. installs to `~/.../Programs/Black Salt Audio Hub (Wine)/`
+6. signs the apphost with `sign-hub.sh` (self-signed `Moonbase LLC`)
 
 The original Hub installation is left untouched.
 
 ## Run
 
 ```bash
-WINEPREFIX="$HOME/.wine-eloy" ./run-bsa-hub.sh
+./run-bsa-hub.sh
 ```
 
-The wrapper sets `DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"`
-(needed by the BSA plugins) and launches the unpacked Hub.
+The launcher defaults to `~/.wine-bsa`, uses the patched Wine, and sets
+`DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"`.
 
 ## What works
 
 - Hub UI renders and responds to clicks.
-- Sign-in persists (uses the existing Hub session/cache).
+- Sign-in persists (uses the copied Hub session/cache).
 - Library, install/manage buttons, and activation work.
-- Clipper was auto-activated, writing
-  `AppData/Roaming/Application Support/Black Salt Audio/BSAClipper/license.yfs`.
-- For Mix Bus, open **Manage** in the Hub to activate; the Hub writes the
-  license file. The plugin's own activation window is still broken under Wine,
-  which is exactly why the Hub route matters.
+- **CR-1 1.1.0 installed and auto-activated** through the Hub.
+- Mix Bus and Clipper are licensed in the same prefix.
+- The Hub's install helper runs in the patched prefix, so the JUCE installers
+  no longer crash with "encountered a serious problem".
 
 ## Updating
 
 Re-run `build-hub-unpacked.sh` after the Hub updates. The script fails loudly if
-the Avalonia byte patterns change, rather than producing a broken build.
+the Avalonia byte patterns change, rather than producing a broken build. It
+re-signs the apphost automatically.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `build-hub-unpacked.sh` | Extract, patch, and install the unpacked Hub |
-| `run-bsa-hub.sh` | Launch the unpacked Hub with the DXVK setting |
+| `build-hub-unpacked.sh` | Extract, patch, sign, and install the unpacked Hub |
+| `sign-hub.sh` | Create/reuse the `Moonbase LLC` signing cert and sign the apphost |
+| `run-bsa-hub.sh` | Launch the Hub in `~/.wine-bsa` under patched Wine |
 | `HUB.md` | This document |
 
 ## Notes

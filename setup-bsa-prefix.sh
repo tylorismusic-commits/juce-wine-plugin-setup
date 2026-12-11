@@ -41,6 +41,21 @@ cp -a "$SRC/drive_c/users/${SUSER}/AppData/Roaming/Black Salt Audio/BSA Mix Bus/
 cp -a "$SRC/drive_c/users/${SUSER}/AppData/Roaming/Application Support/Black Salt Audio/BSAClipper/license.yfs" \
       "$R/Application Support/Black Salt Audio/BSAClipper/" 2>/dev/null || true
 
+echo "==> Copying the repacked Hub and its session data"
+SAPPS="$SRC/drive_c/users/$SUSER/AppData"
+DAPPS="$DST/drive_c/users/$WUSER/AppData"
+mkdir -p "$DAPPS/Local/Programs" "$DAPPS/Roaming/Application Support"
+for rel in "Local/Black Salt Audio" \
+           "Local/Programs/Black Salt Audio Hub (Wine)" \
+           "Roaming/Black Salt Audio" \
+           "Roaming/Application Support/Black Salt Audio"; do
+    src="$SAPPS/$rel"
+    [ -e "$src" ] || continue
+    dest="$DAPPS/$(dirname "$rel")"
+    mkdir -p "$dest"
+    cp -a "$src" "$dest/"
+done
+
 echo "==> Copying DXVK 2.7.1 DLLs"
 for d in system32 syswow64; do
     mkdir -p "$DST/drive_c/windows/$d"
