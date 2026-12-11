@@ -1,62 +1,30 @@
-# Black Salt Audio Hub on Wine
+# Black Salt Audio Hub on Wine — current status
 
-The Hub is a **.NET 10 + Avalonia 11.3.12** app, not JUCE. Under Wine its window
-is a white box because Avalonia uses WinUIComposition through ANGLE/D3D11, which
-Wine does not present correctly. Disabling ANGLE, D3D11, DComp, or using a Wine
-virtual desktop does not fix it.
+The Hub is a **.NET 10 + Avalonia 11.3.12** application. Under Wine it opens as
+a white box. This is not the JUCE/Direct2D problem the plugins have.
 
-## The fix: force Avalonia software rendering
+## What was tried
 
-A tiny .NET startup hook patches `Avalonia.Win32PlatformOptions` so the Hub uses:
+- **Wine virtual desktop** (`wine explorer /desktop=hub,...`): window appears,
+  content is still white.
+- **Disable ANGLE / D3D11 / DXGI / DComp**: still white, or the Hub fails to
+  initialize.
+- **Avalonia startup hook** (Harmony patch of `Win32PlatformOptions` to force
+  `Software` + `RedirectionSurface`): the Hub's embedded runtimeconfig sets
+  `System.StartupHookProvider.IsSupported = false`. Patching it to `true` makes
+  the host report `IsSupported = true`, but the hook still never runs — the
+  runtime is trimmed and the startup-hook provider is not present.
 
-- `RenderingMode = Software` (Skia, no ANGLE/D3D11)
-- `CompositionMode = RedirectionSurface` (no WinUI/DirectComposition)
+No reliable in-Wine GUI fix was found with configuration or a startup hook.
 
-The result is a normal, clickable Hub login window.
+## Practical options
 
-## Build
+1. **Use the account website in a normal Linux browser** to download/activate
+   licenses, then copy the resulting `license.mb` files into the prefix.
+2. **Run the Hub on Windows / a Windows VM** once for account and license
+   management. The plugins themselves can still run in Wine.
+3. **Repack/patch the Hub bundle** (extract the single-file Avalonia assemblies
+   and rewrite `Win32PlatformOptions`). This is possible but a separate,
+   invasive project; it was not attempted here.
 
-Needs a .NET SDK (10.x). If you only have the runtime:
-
-```bash
-curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- \
-  --channel 10.0 --install-dir "$HOME/.dotnet-sdk" --no-path
-```
-
-Build and install the hook next to the Hub executable:
-
-```bash
-WINEPREFIX="$HOME/.wine-eloy" ./build-hub-hook.sh
-```
-
-This copies `HubHook.dll` and `0Harmony.dll` into the Hub's program folder.
-
-## Run
-
-```bash
-WINEPREFIX="$HOME/.wine-eloy" ./run-bsa-hub.sh
-```
-
-The wrapper sets:
-
-- `DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"`
-- `DOTNET_STARTUP_HOOKS` pointing at `HubHook.dll`
-
-Then sign in normally. Once signed in, the Hub can install/activate BSA products.
-
-## Files
-
-| File | Purpose |
-| --- | --- |
-| `hub-hook/StartupHook.cs` | Harmony postfix on `Win32PlatformOptions` |
-| `hub-hook/HubHook.csproj` | .NET 10 build project |
-| `build-hub-hook.sh` | Build + copy hook into the Hub folder |
-| `run-bsa-hub.sh` | Launch the Hub with the hook and DXVK fix |
-
-## Notes
-
-- Re-run `build-hub-hook.sh` after a Hub update, since the Hub folder is replaced.
-- The hook only changes rendering. It does not touch licenses or activation.
-- If the Hub is already running, close it first; `run-bsa-hub.sh` starts a fresh instance.
-- If auth still fails, check the account page in a normal Linux browser:
-  `https://black-salt-audio.moonbase.sh`
+The plugin installers are unaffected: see `INSTALLERS.md`.

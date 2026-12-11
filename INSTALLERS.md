@@ -87,8 +87,8 @@ yabridgectl sync
 
 Some installers open the **Black Salt Audio Hub** at the end. The plugin files
 are already installed at that point; the Hub is only for account/update
-management. If the Hub is a white box, use the Avalonia hook in `HUB.md`:
-`build-hub-hook.sh`, then `run-bsa-hub.sh`.
+management. If the Hub is a white box, see `HUB.md` — it currently has no reliable Wine
+fix. The plugin files are already installed and do not depend on the Hub.
 
 ## If the installer is still blank
 
