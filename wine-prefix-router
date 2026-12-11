@@ -1,8 +1,19 @@
 #!/bin/sh
 # yabridge WINELOADER shim:
-#   .wine-bsa  -> d2d1/dcomp-patched Wine (BSA plugin GUIs)
+#   .wine-bsa  -> d2d1/dcomp-patched Wine (BSA Hub/plugins)
 #   everything -> system Wine
-if [ "${WINEPREFIX:-}" = "$HOME/.wine-bsa" ]; then
+#
+# yabridge passes the plugin path in the arguments and normally sets WINEPREFIX.
+# Check both so a launcher that forgets WINEPREFIX still routes BSA correctly.
+use_patched=0
+case "${WINEPREFIX%/}" in
+    "$HOME/.wine-bsa") use_patched=1 ;;
+esac
+case " $* " in
+    *"$HOME/.wine-bsa/"*) use_patched=1 ;;
+esac
+
+if [ "$use_patched" -eq 1 ]; then
     unset WINESERVER
     exec "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" "$@"
 fi
