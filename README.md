@@ -17,6 +17,7 @@ This repo also carries the verified fix for **Black Salt Audio Hub** and its
 | Fix **BSA plugins** already installed here | **[WINE-D2D.md](WINE-D2D.md)**, then `./setup-bsa-prefix.sh` |
 | Fix the **BSA Hub white window** | **[HUB.md](HUB.md)** |
 | Fix a **BSA/JUCE installer** that crashes | **[WINE-D2D.md](WINE-D2D.md)**, **[INSTALLERS.md](INSTALLERS.md)** |
+| Set up **Eloy Drums** (JUCE 9, separate prefix) | **[ELOY.md](ELOY.md)** |
 | Fix a **generic JUCE plugin** (Zenbox, Temperance, Blackhole…) | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** |
 | Put a **Wine tray icon in a Wayland bar** | **[TRAY.md](TRAY.md)** |
 | See proof it works | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** |
@@ -43,6 +44,7 @@ More, including Zenbox and a fresh-prefix sign-in test:
 | **[HUB.md](HUB.md)** | Why the Hub is white, repacking Avalonia, signing the install helper, rebuild/run | Hub blank, or Hub installs fail |
 | **[INSTALLERS.md](INSTALLERS.md)** | Running Windows plugin installers under Wine, click steps, known failures | An installer is blank or crashes |
 | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | Plain-English explanation of DXVK, composition swap chains, browser redirects, focus, per-plugin software patch | You want to understand the fixes |
+| **[ELOY.md](ELOY.md)** | Eloy Drums prefix, DXVK 2.7.1, content/license, verification | Setting up Eloy on Fedora/Arch |
 | **[TRAY.md](TRAY.md)** | XEmbed → StatusNotifierItem bridge for Wine tray icons | Tray icon floats instead of sitting in the bar |
 | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** | Gallery with captions | Checking expected results |
 
@@ -59,6 +61,7 @@ More, including Zenbox and a fresh-prefix sign-in test:
 | `run-bsa-hub.sh` | Launches the Hub in `.wine-bsa` under patched Wine | `./run-bsa-hub.sh` |
 | `wine-prefix-router` | yabridge `WINELOADER` shim: `.wine-bsa` → patched, others → system | installed by the scripts |
 | `install-browser-handler.sh` | Routes Wine http(s) URLs to the Linux browser | `PREFIX=~/.wine-bsa ./install-browser-handler.sh` |
+| `install-eloy-fedora.sh` | Creates `.wine-eloy`, installs DXVK 2.7.1 + VC runtime | `./install-eloy-fedora.sh` |
 | `bsa-sync.sh` | Adds the BSA prefix and runs `yabridgectl sync` | `bsa-sync` |
 | `make-bundle.sh` | Builds `juce-wine-bundle.tar.zst` for another PC | `./make-bundle.sh` |
 | `fix-eloy-fonts.sh` | Restores font registrations after a Wine version switch | `./fix-eloy-fonts.sh` |
@@ -153,6 +156,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 ├── FROM-SCRATCH.md           ← rebuild from your own Hub installer
 ├── WINE-D2D.md               ← patched-Wine prefix for BSA plugins
 ├── HUB.md                    ← repack/sign the BSA Hub
+├── ELOY.md                   ← Eloy Drums on system Wine
 ├── INSTALLERS.md             ← running Windows installers
 ├── HOW-IT-WORKS.md           ← technical explanation
 ├── TRAY.md                   ← XEmbed → SNI tray bridge
@@ -161,6 +165,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 │   └── screenshots/          ← PNGs used above
 ├── install-bsa-arch.sh
 ├── install-bsa-fedora.sh
+├── install-eloy-fedora.sh
 ├── install-wine-d2d.sh
 ├── setup-bsa-prefix.sh
 ├── build-hub-unpacked.sh
