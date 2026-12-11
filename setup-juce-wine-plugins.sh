@@ -33,6 +33,7 @@
 #
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFIX="${WINEPREFIX:-$HOME/.wine-plugins}"
 CREATE=0
 DRY_RUN=0
@@ -46,6 +47,7 @@ REAPER_BIN="${REAPER_BIN:-/usr/lib/REAPER/reaper}"
 DXVK_VERB="${DXVK_VERB:-dxvk2071}"
 MSI=""
 PLUGIN_DIR=""
+PATCH_PLUGINS=()
 
 usage() {
     cat <<'EOF'
@@ -69,6 +71,9 @@ Options:
                          (default: /usr/lib/REAPER/reaper)
   --dxvk-verb VERB       winetricks DXVK verb (default: dxvk2071)
                          Use 'dxvk' for the latest release.
+  --patch-plugin FILE    Apply the software-renderer patch to a JUCE 8.0.x
+                         plugin binary (repeatable; only for plugins that
+                         render correctly with software rendering)
   --dry-run              Print actions without changing anything
   -h, --help             Show this help
 
@@ -80,6 +85,7 @@ What it does:
   4. Installs a detached xdg-open shim for activation links (unless disabled).
   5. Registers the prefix's VST3 directory with yabridgectl and syncs.
   6. Optionally installs an MSI.
+  7. Optionally applies the software-renderer patch to listed plugins.
 
 Notes:
   * DXVK 3.x can GPU-hang/crash some Direct2D plugins (verified with BSA Mix
@@ -123,6 +129,7 @@ while [ $# -gt 0 ]; do
         --reaper)       REAPER=1; shift ;;
         --reaper-bin)   REAPER_BIN="${2:?--reaper-bin needs a value}"; shift 2 ;;
         --dxvk-verb)    DXVK_VERB="${2:?--dxvk-verb needs a value}"; shift 2 ;;
+        --patch-plugin) PATCH_PLUGINS+=("${2:?--patch-plugin needs a value}"); shift 2 ;;
         --dry-run)      DRY_RUN=1; shift ;;
         -h|--help)      usage; exit 0 ;;
         *) die "Unknown option: $1 (see --help)" ;;
@@ -397,6 +404,21 @@ if [ -n "$MSI" ]; then
             msiexec /i "$MSI" /qn
     fi
 fi
+
+# --- Optional per-plugin software-renderer patch ---------------------------
+for p in "${PATCH_PLUGINS[@]:-}"; do
+    [ -n "$p" ] || continue
+    if [ ! -f "$p" ]; then
+        warn "plugin not found: $p"
+        continue
+    fi
+    log "Applying software-renderer patch: $p"
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "    [dry-run] python3 $SCRIPT_DIR/patch-juce-software.py \"$p\" --apply"
+    else
+        python3 "$SCRIPT_DIR/patch-juce-software.py" "$p" --apply
+    fi
+done
 
 # --- Report -----------------------------------------------------------------
 if [ "$DRY_RUN" -eq 0 ]; then

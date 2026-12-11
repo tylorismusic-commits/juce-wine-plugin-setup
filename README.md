@@ -108,9 +108,11 @@ chmod +x setup-juce-wine-plugins.sh
 # Create a fresh dedicated prefix
 ./setup-juce-wine-plugins.sh --prefix ~/.wine-plugins --create --reaper
 
-# Also install an MSI (e.g. Eloy Drums)
+# Also install an MSI and patch plugins that need the software renderer
 ./setup-juce-wine-plugins.sh --prefix ~/.wine-plugins --create --reaper \
-  --install-msi "/path/to/Eloy Drums 1.2.1 Windows.msi"
+  --install-msi "/path/to/Eloy Drums 1.2.1 Windows.msi" \
+  --patch-plugin "/path/to/Zenbox.vst3/Contents/x86_64-win/Zenbox.vst3" \
+  --patch-plugin "/path/to/Temperance Pro.vst3/Contents/x86_64-win/Temperance Pro.vst3"
 
 # Show what would happen without changing anything
 ./setup-juce-wine-plugins.sh --prefix ~/.wine --dry-run
@@ -130,6 +132,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 | `--plugin-dir DIR` | VST3 directory to register instead of the prefix default |
 | `--no-dxvk` | Skip the DXVK install |
 | `--dxvk-verb VERB` | winetricks DXVK verb (default `dxvk2071`; use `dxvk` for latest) |
+| `--patch-plugin FILE` | Apply the software-renderer patch to a JUCE 8.0.x plugin binary (repeatable) |
 | `--fonts` | Also install core fonts |
 | `--no-yabridge` | Do not add/sync with `yabridgectl` |
 | `--no-global-env` | Do not write `~/.config/environment.d/90-juce-wine.conf` |
@@ -149,6 +152,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
   - `~/.local/bin/reaper` (exports the fix, resets focus, then execs REAPER)
   - `~/.local/share/applications/cockos-reaper.desktop`
 - Adds the prefix's VST3 directory to `yabridgectl` and runs `yabridgectl sync`.
+- With `--patch-plugin`, applies the software-renderer patch to the listed plugin binaries (with `.orig` backups).
 
 ## Notes and caveats
 
