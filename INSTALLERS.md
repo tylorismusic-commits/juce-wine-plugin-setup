@@ -41,6 +41,16 @@ wine "/path/to/Installer.exe"
 The installers do **not** reliably support `/Silent` or `/VERYSILENT`; they are
 GUI apps. Use the window.
 
+If the terminal prints:
+
+```
+fixme:dbghelp:elf_search_auxv can't find symbol in module
+```
+
+that is **harmless** Wine debug output, not an installer failure. Check whether
+the VST3 appeared in the prefix instead of trusting that line. The installer may
+close itself after a successful install.
+
 If the window is visible but stops accepting clicks — usually after a Wine
 plugin crash — run:
 
@@ -72,7 +82,7 @@ yabridgectl sync
 | Installer | JUCE version | Notes |
 | --- | --- | --- |
 | BSA Mix Bus 1.0.8 | 8.0.12 | GUI-only; "I agree" → INSTALL |
-| BSA Clipper 1.2.4 | 8.0.0 | Same GUI flow; does not silently install |
+| BSA Clipper 1.2.4 | 8.0.0 | Same GUI flow; verified installed to `Program Files/Common Files/VST3/BSAClipper.vst3` |
 | Black Salt Audio Hub | Avalonia/.NET | Installed separately; its UI is a different stack |
 
 Some installers open the **Black Salt Audio Hub** at the end. The plugin files
