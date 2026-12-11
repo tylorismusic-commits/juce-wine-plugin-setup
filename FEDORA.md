@@ -99,7 +99,7 @@ Option A or B is strongly preferred.
 3. Click **Install** for each BSA product.
 4. Create the plugin links:
    ```bash
-   yabridgectl sync
+   bsa-sync   # or: yabridgectl sync
    ```
 5. Launch REAPER from the menu (the desktop entry uses the wrapper).
 

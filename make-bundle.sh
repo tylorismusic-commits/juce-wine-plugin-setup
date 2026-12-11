@@ -40,7 +40,7 @@ rm -f "$TMP/hub/Black Salt Audio Hub (Wine)/"*.pdb
 
 echo "==> Copying scripts"
 for f in install-bsa-fedora.sh install-bsa-arch.sh install-browser-handler.sh \
-         install-wine-d2d.sh wine-prefix-router run-bsa-hub.sh \
+         install-wine-d2d.sh wine-prefix-router run-bsa-hub.sh bsa-sync.sh \
          wine-sni-bridge.service WINE-D2D.md HUB.md TRAY.md ARCH.md \
          FEDORA.md FROM-SCRATCH.md README.md; do
     src="$(dirname "$0")/$f"
@@ -49,6 +49,17 @@ done
 
 if [ -d "$(dirname "$0")/docs" ]; then
     cp -a "$(dirname "$0")/docs" "$TMP/"
+fi
+
+# Include the patched Wine tarball so the target does not need to download it.
+WINE_NAME=wine-d2d1-dcomp-11.0-1428-g72a2955fc3
+WINE_DIR="${WINE_TARBALL_DIR:-/tmp/opencode/wine-d2d}"
+if [ -f "$WINE_DIR/$WINE_NAME-x86_64.tar.xz" ]; then
+    cp -a "$WINE_DIR/$WINE_NAME-x86_64.tar.xz" "$TMP/"
+    [ -f "$WINE_DIR/$WINE_NAME.sha256" ] && cp -a "$WINE_DIR/$WINE_NAME.sha256" "$TMP/"
+    echo "==> Including patched Wine tarball"
+else
+    echo "NOTE: patched Wine tarball not found in $WINE_DIR; target will download it"
 fi
 
 ICON="$HOME/.local/share/icons/hicolor/256x256/apps/black-salt-audio-hub.png"

@@ -99,7 +99,7 @@ EOF
 chmod +x ~/.local/bin/reaper
 
 yabridgectl add "$HOME/.wine-bsa/drive_c/Program Files/Common Files/VST3"
-yabridgectl sync
+bsa-sync   # or: yabridgectl sync
 ```
 
 `run-bsa-hub.sh` also needs the browser redirect for sign-in:
@@ -113,7 +113,7 @@ PREFIX="$HOME/.wine-bsa" ./install-browser-handler.sh
 1. Launch the Hub: `~/.local/bin/run-bsa-hub.sh`
 2. Sign in through the browser
 3. Click Install for each product
-4. `yabridgectl sync`
+4. `bsa-sync   # or: yabridgectl sync`
 5. Launch REAPER through `~/.local/bin/reaper`
 
 Plugins are activated through the Hub; this repo does not bypass licensing.

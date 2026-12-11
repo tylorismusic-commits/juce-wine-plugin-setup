@@ -54,7 +54,7 @@ The installer:
 Then launch the Hub, sign in, click **Install** for each product, and run:
 
 ```bash
-yabridgectl sync
+bsa-sync   # or: yabridgectl sync
 ```
 
 ## B. Manual setup (the layout used here)
@@ -160,7 +160,7 @@ chmod +x ~/.local/bin/reaper
 
 ```bash
 yabridgectl add "$HOME/.wine-bsa/drive_c/Program Files/Common Files/VST3"
-yabridgectl sync
+bsa-sync   # or: yabridgectl sync
 readlink ~/.vst3/yabridge/BSAClipper.vst3/Contents/x86_64-win/BSAClipper.vst3
 # must point into ~/.wine-bsa
 ```

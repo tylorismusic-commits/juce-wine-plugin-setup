@@ -59,6 +59,7 @@ More, including Zenbox and a fresh-prefix sign-in test:
 | `run-bsa-hub.sh` | Launches the Hub in `.wine-bsa` under patched Wine | `./run-bsa-hub.sh` |
 | `wine-prefix-router` | yabridge `WINELOADER` shim: `.wine-bsa` → patched, others → system | installed by the scripts |
 | `install-browser-handler.sh` | Routes Wine http(s) URLs to the Linux browser | `PREFIX=~/.wine-bsa ./install-browser-handler.sh` |
+| `bsa-sync.sh` | Adds the BSA prefix and runs `yabridgectl sync` | `bsa-sync` |
 | `make-bundle.sh` | Builds `juce-wine-bundle.tar.zst` for another PC | `./make-bundle.sh` |
 | `fix-eloy-fonts.sh` | Restores font registrations after a Wine version switch | `./fix-eloy-fonts.sh` |
 | `patch-juce-software.py` | Switches a JUCE 8.0.x plugin from D2D to the software renderer | `./patch-juce-software.py Plugin.vst3 --apply` |
@@ -167,6 +168,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 ├── run-bsa-hub.sh
 ├── wine-prefix-router
 ├── install-browser-handler.sh
+├── bsa-sync.sh
 ├── make-bundle.sh
 ├── fix-eloy-fonts.sh
 ├── patch-juce-software.py

@@ -98,7 +98,9 @@ echo "==> Installing launchers"
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
 cp -a "$BUNDLE_DIR/run-bsa-hub.sh" "$HOME/.local/bin/run-bsa-hub.sh"
 cp -a "$BUNDLE_DIR/wine-prefix-router" "$HOME/.local/bin/wine-prefix-router"
+[ -f "$BUNDLE_DIR/bsa-sync.sh" ] && cp -a "$BUNDLE_DIR/bsa-sync.sh" "$HOME/.local/bin/bsa-sync"
 chmod +x "$HOME/.local/bin/run-bsa-hub.sh" "$HOME/.local/bin/wine-prefix-router"
+[ -f "$HOME/.local/bin/bsa-sync" ] && chmod +x "$HOME/.local/bin/bsa-sync"
 
 if [ -f "$BUNDLE_DIR/black-salt-audio-hub.png" ]; then
     mkdir -p "$HOME/.local/share/icons/hicolor/256x256/apps"
@@ -165,18 +167,22 @@ fi
 
 echo "==> Registering the VST3 directory with yabridgectl"
 if command -v yabridgectl >/dev/null 2>&1; then
-    # Fedora packages may put yabridge in lib64; help yabridgectl find it.
-    if ! yabridgectl sync >/dev/null 2>&1; then
-        for libdir in /usr/lib64/yabridge /usr/lib/yabridge /usr/local/lib/yabridge; do
-            if [ -f "$libdir/libyabridge-chainloader-vst3.so" ]; then
-                yabridgectl set --path="$libdir" || true
-                break
-            fi
-        done
+    if [ -x "$HOME/.local/share/yabridge/yabridgectl" ]; then
+        yabridgectl set --path="$HOME/.local/share/yabridge" >/dev/null 2>&1 || true
+    elif [ -f /usr/lib64/yabridge/libyabridge-chainloader-vst3.so ]; then
+        yabridgectl set --path=/usr/lib64/yabridge >/dev/null 2>&1 || true
+    elif [ -f /usr/lib/yabridge/libyabridge-chainloader-vst3.so ]; then
+        yabridgectl set --path=/usr/lib/yabridge >/dev/null 2>&1 || true
     fi
-    WINEPREFIX="$PREFIX" yabridgectl add \
-        "$PREFIX/drive_c/Program Files/Common Files/VST3" 2>/dev/null || true
-    yabridgectl sync || true
+
+    echo "  yabridgectl add (max 30s)"
+    timeout 30 yabridgectl add \
+        "$PREFIX/drive_c/Program Files/Common Files/VST3" || \
+        echo "WARNING: yabridgectl add timed out/failed" >&2
+
+    echo "  yabridgectl sync (max 120s)"
+    timeout 120 yabridgectl sync || \
+        echo "WARNING: yabridgectl sync timed out/failed; run 'yabridgectl sync' later" >&2
 else
     echo "WARNING: yabridgectl not found; run yabridgectl add/sync manually." >&2
 fi
