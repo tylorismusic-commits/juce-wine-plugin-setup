@@ -18,6 +18,26 @@ WINEPREFIX="$HOME/.wine-eloy" ./run-bsa-hub.sh
 The Hub then renders, signs in, and activates products. Details:
 **[HUB.md](HUB.md)**.
 
+## BSA plugin GUIs (Mix Bus / Clipper)
+
+BSA's current plugins use JUCE 8 Direct2D + DirectComposition. On stock Wine,
+Mix Bus glitches/closes and Clipper crashes before its window opens. The
+software-renderer patch does not fix this. Use the **d2d1/dcomp-patched Wine**
+fork, scoped to the `.wine-eloy` prefix:
+
+```bash
+./install-wine-d2d.sh
+```
+
+This installs the patched Wine and a `WINELOADER` shim; the `reaper` wrapper and
+`run-bsa-hub.sh` already use it. Details: **[WINE-D2D.md](WINE-D2D.md)**.
+
+## Wine tray icons in the bar
+
+Wine uses XEmbed; Wayland bars use StatusNotifierItem. Use the XEmbed → SNI
+bridge so the Hub's tray icon appears in Noctalia/Waybar instead of a floating
+Wine window. Details and a systemd user service: **[TRAY.md](TRAY.md)**.
+
 ## Running plugin installers
 
 BSA/Black Salt installers are JUCE GUI apps. Launch them with the prefix's DXVK fix:

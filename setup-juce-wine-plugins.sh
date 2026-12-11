@@ -290,6 +290,10 @@ if [ "$REAPER" -eq 1 ]; then
 #!/bin/sh
 # Launch REAPER with the DXVK composition-swapchain fix for JUCE 8.x plugins.
 export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
+if [ -x "\$HOME/.local/bin/wine-prefix-router" ]; then
+    export WINELOADER="\$HOME/.local/bin/wine-prefix-router"
+    unset WINESERVER
+fi
 [ -x "$FOCUS_HELPER" ] && "$FOCUS_HELPER"
 exec "$REAPER_BIN" "\$@"
 WRAP

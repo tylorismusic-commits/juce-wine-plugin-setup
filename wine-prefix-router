@@ -1,0 +1,11 @@
+#!/bin/sh
+# yabridge WINELOADER shim: use the d2d1/dcomp-patched Wine for .wine-eloy,
+# and the system Wine for every other prefix.
+#
+# yabridge sets WINEPREFIX to the prefix containing the Windows plugin before
+# invoking WINELOADER, so this routing is per prefix.
+if [ "${WINEPREFIX:-}" = "$HOME/.wine-eloy" ]; then
+    unset WINESERVER
+    exec "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" "$@"
+fi
+exec /usr/bin/wine "$@"

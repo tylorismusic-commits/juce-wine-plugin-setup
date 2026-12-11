@@ -1,6 +1,7 @@
 #!/bin/sh
-# Launch the repacked (unpacked) Black Salt Audio Hub under Wine.
-# Build it first with ./build-hub-unpacked.sh.
+# Launch the repacked (unpacked) Black Salt Audio Hub under the d2d1/dcomp
+# patched Wine (needed by the BSA plugin GUIs as well).
+# Build the Hub first with ./build-hub-unpacked.sh.
 set -eu
 
 PREFIX="${WINEPREFIX:-$HOME/.wine-eloy}"
@@ -15,11 +16,21 @@ if [ -z "${HUB:-}" ] || [ ! -x "$HUB" ]; then
     exit 1
 fi
 
+WINE_ROOT="$HOME/.local/share/wine-d2d1-dcomp"
+if [ -x "$WINE_ROOT/bin/wine" ] && [ "$PREFIX" = "$HOME/.wine-eloy" ]; then
+    WINE="$WINE_ROOT/bin/wine"
+    WINEPATH="$WINE_ROOT/bin/winepath"
+    unset WINESERVER
+else
+    WINE="wine"
+    WINEPATH="winepath"
+fi
+
 export WINEPREFIX="$PREFIX"
 export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
 if [ -x "$HOME/.local/bin/fix-x-focus" ]; then
     "$HOME/.local/bin/fix-x-focus" >/dev/null 2>&1 || true
 fi
 
-HUB_WIN="$(WINEPREFIX="$PREFIX" winepath -w "$HUB" 2>/dev/null | tail -n1)"
-exec wine "$HUB_WIN"
+HUB_WIN="$(WINEPREFIX="$PREFIX" "$WINEPATH" -w "$HUB" 2>/dev/null | tail -n1)"
+exec "$WINE" "$HUB_WIN"

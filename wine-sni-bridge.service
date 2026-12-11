@@ -1,0 +1,12 @@
+[Unit]
+Description=Wine X11 tray to StatusNotifierItem bridge
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/wine-sni-bridge.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
