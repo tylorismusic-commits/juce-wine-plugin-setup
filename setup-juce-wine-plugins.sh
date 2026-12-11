@@ -40,8 +40,10 @@ DO_DXVK=1
 DO_FONTS=0
 DO_YABRIDGE=1
 GLOBAL_ENV=1
+BROWSER_SHIM=1
 REAPER=0
 REAPER_BIN="${REAPER_BIN:-/usr/lib/REAPER/reaper}"
+DXVK_VERB="${DXVK_VERB:-dxvk2061}"
 MSI=""
 PLUGIN_DIR=""
 
@@ -61,21 +63,27 @@ Options:
   --fonts                Also install corefonts (slower, more downloads)
   --no-yabridge          Do not add/sync yabridgectl
   --no-global-env        Do not write ~/.config/environment.d/90-juce-wine.conf
+  --no-browser-shim      Do not install the detached xdg-open shim
   --reaper               Create a REAPER launcher wrapper + desktop entry
   --reaper-bin PATH      REAPER binary for --reaper
                          (default: /usr/lib/REAPER/reaper)
+  --dxvk-verb VERB       winetricks DXVK verb (default: dxvk2061)
+                         Use 'dxvk' for the latest release.
   --dry-run              Print actions without changing anything
   -h, --help             Show this help
 
 What it does:
   1. Creates a win64 prefix (with --create) and sets Windows 10 mode.
-  2. Installs DXVK + vcrun2022 through winetricks (unless --no-dxvk).
+  2. Installs DXVK (default 2.6.1) + vcrun2022 through winetricks.
   3. Sets DXVK_CONFIG in the session environment (unless --no-global-env),
      and optionally creates a REAPER launcher that exports it.
-  4. Registers the prefix's VST3 directory with yabridgectl and syncs.
-  5. Optionally installs an MSI.
+  4. Installs a detached xdg-open shim for activation links (unless disabled).
+  5. Registers the prefix's VST3 directory with yabridgectl and syncs.
+  6. Optionally installs an MSI.
 
 Notes:
+  * DXVK 3.x can GPU-hang/crash some Direct2D plugins (verified with BSA Mix
+    Bus).  The default dxvk2061 verb avoids that regression.
   * DXVK_CONFIG must be in the DAW process environment.  A dxvk.conf next to
     yabridge-host.exe is not sufficient for older JUCE 8.x plugins.
   * Some plugins (e.g. Drumforge DF-Q 2, JUCE 8.0.8) still crash inside Wine's
@@ -110,8 +118,10 @@ while [ $# -gt 0 ]; do
         --no-yabridge)  DO_YABRIDGE=0; shift ;;
         --global-env)   GLOBAL_ENV=1; shift ;;
         --no-global-env) GLOBAL_ENV=0; shift ;;
+        --no-browser-shim) BROWSER_SHIM=0; shift ;;
         --reaper)       REAPER=1; shift ;;
         --reaper-bin)   REAPER_BIN="${2:?--reaper-bin needs a value}"; shift 2 ;;
+        --dxvk-verb)    DXVK_VERB="${2:?--dxvk-verb needs a value}"; shift 2 ;;
         --dry-run)      DRY_RUN=1; shift ;;
         -h|--help)      usage; exit 0 ;;
         *) die "Unknown option: $1 (see --help)" ;;
@@ -180,8 +190,8 @@ log "Setting Windows 10 mode"
 wt win10
 
 if [ "$DO_DXVK" -eq 1 ]; then
-    log "Installing/updating DXVK (this also installs d3d11/dxgi/d3d10core...)"
-    wt dxvk
+    log "Installing/updating DXVK ($DXVK_VERB)"
+    wt "$DXVK_VERB"
     log "Installing Visual C++ 2022 runtime"
     wt vcrun2022
 fi
@@ -211,6 +221,25 @@ if [ "$GLOBAL_ENV" -eq 1 ]; then
     fi
 fi
 
+FOCUS_HELPER="$HOME/.local/bin/fix-x-focus"
+if [ "$DRY_RUN" -eq 1 ]; then
+    echo "    [dry-run] write $FOCUS_HELPER"
+else
+    mkdir -p "$(dirname "$FOCUS_HELPER")"
+    cat > "$FOCUS_HELPER" <<'FOCUS'
+#!/bin/sh
+# Reset stale X11 input focus after a Wine plugin crash.  Without this the
+# compositor can keep focus on a hidden helper window and clicks stop working.
+python3 - <<'PY'
+from Xlib import X, display
+d = display.Display()
+d.screen().root.set_input_focus(X.RevertToPointerRoot, X.CurrentTime)
+d.sync()
+PY
+FOCUS
+    chmod +x "$FOCUS_HELPER"
+fi
+
 if [ "$REAPER" -eq 1 ]; then
     WRAPPER="$HOME/.local/bin/reaper"
     DESKTOP="$HOME/.local/share/applications/cockos-reaper.desktop"
@@ -231,6 +260,7 @@ if [ "$REAPER" -eq 1 ]; then
 #!/bin/sh
 # Launch REAPER with the DXVK composition-swapchain fix for JUCE 8.x plugins.
 export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
+[ -x "$FOCUS_HELPER" ] && "$FOCUS_HELPER"
 exec "$REAPER_BIN" "\$@"
 WRAP
         chmod +x "$WRAPPER"
@@ -249,6 +279,38 @@ StartupWMClass=REAPER
 DESK
 
         log "Created $WRAPPER and $DESKTOP"
+    fi
+fi
+
+if [ "$BROWSER_SHIM" -eq 1 ]; then
+    SHIM="$HOME/.local/bin/xdg-open"
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "    [dry-run] write $SHIM"
+    else
+        mkdir -p "$(dirname "$SHIM")"
+        if [ -f "$SHIM" ] && ! grep -q 'Detach browser launches' "$SHIM" 2>/dev/null; then
+            cp -a "$SHIM" "$SHIM.bak.$(date +%s)"
+            warn "Backed up existing $SHIM"
+        fi
+        cat > "$SHIM" <<'SHIM'
+#!/bin/sh
+# Detach browser launches so Wine/yabridge plugins don't block or crash when
+# an activation link calls ShellExecuteW -> winebrowser -> xdg-open.
+case "$1" in
+  http://*|https://*)
+    log="$HOME/.local/share/juce-wine-tools/urls.log"
+    mkdir -p "$(dirname "$log")"
+    printf '%s %s\n' "$(date -Is)" "$1" >> "$log"
+    setsid /usr/bin/xdg-open "$@" >/dev/null 2>&1 &
+    exit 0
+    ;;
+  *)
+    exec /usr/bin/xdg-open "$@"
+    ;;
+esac
+SHIM
+        chmod +x "$SHIM"
+        log "Installed detached browser shim at $SHIM"
     fi
 fi
 
