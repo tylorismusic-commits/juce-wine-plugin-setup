@@ -51,9 +51,9 @@ tar -xf juce-wine-bundle.tar.zst
 ./install-bsa-fedora.sh --tray
 ```
 
-The installer sets up Wine/yabridge (via dnf + the `patrickl/wine-tkg` COPR),
-the patched Wine, `~/.wine-bsa`, the repacked signed Hub, the Wine browser
-redirect (for sign-in), the REAPER wrapper, and the tray bridge. Then launch the
+The installer sets up Fedora's Wine, prebuilt yabridge 5.1.1, the patched Wine,
+`~/.wine-bsa`, the repacked signed Hub, the Wine browser redirect (for sign-in),
+the REAPER wrapper, and the tray bridge. Then launch the
 Hub, sign in through the browser, click Install for each BSA product, and run
 `yabridgectl sync`.
 
@@ -180,11 +180,14 @@ It keeps a `.orig` backup; `--revert` restores it. Verified with **Zenbox**, **T
 Fedora example:
 
 ```bash
-sudo dnf install wine winetricks cabextract p7zip python3-python-xlib
+sudo dnf install wine winetricks cabextract p7zip python3-xlib xdg-utils
 
-# One way to get yabridge/yabridgectl on Fedora:
-sudo dnf copr enable patrickl/wine-tkg
-sudo dnf install yabridge yabridgectl
+# yabridge 5.1.1 prebuilt (works on Fedora 44/45):
+mkdir -p ~/.local/share ~/.local/bin
+curl -sSL https://github.com/robbert-vdh/yabridge/releases/download/5.1.1/yabridge-5.1.1.tar.gz \
+  | tar -xz -C ~/.local/share
+ln -sf ~/.local/share/yabridge/yabridgectl ~/.local/bin/yabridgectl
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
 ## Usage

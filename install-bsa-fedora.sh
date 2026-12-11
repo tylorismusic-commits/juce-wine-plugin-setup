@@ -10,6 +10,7 @@
 set -eu
 
 BUNDLE_DIR="$(cd "$(dirname "$0")" && pwd)"
+export PATH="$HOME/.local/bin:$PATH"
 PREFIX="${PREFIX:-$HOME/.wine-bsa}"
 NO_DEPS=0
 FORCE=0
@@ -34,11 +35,18 @@ done
 if [ -f /etc/fedora-release ]; then
     if [ "$NO_DEPS" -eq 0 ]; then
         echo "==> Installing Fedora packages"
-        sudo dnf install -y wine winetricks curl tar xz zstd python3 openssl dnf-plugins-core
+        sudo dnf install -y wine winetricks curl tar xz zstd python3 openssl xdg-utils
         if ! command -v yabridgectl >/dev/null 2>&1; then
-            sudo dnf copr enable -y patrickl/wine-tkg || true
-            sudo dnf install -y yabridge yabridgectl || \
-                echo "WARNING: install yabridge/yabridgectl manually (COPR patrickl/wine-tkg)" >&2
+            echo "==> Installing prebuilt yabridge 5.1.1"
+            mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
+            curl -sSL -o /tmp/yabridge.tar.gz \
+                "https://github.com/robbert-vdh/yabridge/releases/download/5.1.1/yabridge-5.1.1.tar.gz"
+            tar -xzf /tmp/yabridge.tar.gz -C "$HOME/.local/share"
+            chmod +x "$HOME/.local/share/yabridge/yabridgectl" \
+                     "$HOME/.local/share/yabridge/"*.exe \
+                     "$HOME/.local/share/yabridge/"*.exe.so 2>/dev/null || true
+            ln -sf "$HOME/.local/share/yabridge/yabridgectl" "$HOME/.local/bin/yabridgectl"
+            rm -f /tmp/yabridge.tar.gz
         fi
         if [ "$TRAY" -eq 1 ]; then
             sudo dnf install -y python3-xlib python3-dbus python3-gobject
