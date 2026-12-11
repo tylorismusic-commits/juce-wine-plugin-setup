@@ -41,10 +41,14 @@ rm -f "$TMP/hub/Black Salt Audio Hub (Wine)/"*.pdb
 echo "==> Copying scripts"
 for f in install-bsa-fedora.sh install-browser-handler.sh install-wine-d2d.sh \
          wine-prefix-router run-bsa-hub.sh wine-sni-bridge.service \
-         WINE-D2D.md HUB.md TRAY.md FEDORA.md README.md; do
+         WINE-D2D.md HUB.md TRAY.md FEDORA.md FROM-SCRATCH.md README.md; do
     src="$(dirname "$0")/$f"
     [ -f "$src" ] && cp -a "$src" "$TMP/"
 done
+
+if [ -d "$(dirname "$0")/docs" ]; then
+    cp -a "$(dirname "$0")/docs" "$TMP/"
+fi
 
 ICON="$HOME/.local/share/icons/hicolor/256x256/apps/black-salt-audio-hub.png"
 if [ ! -f "$ICON" ]; then
