@@ -77,9 +77,7 @@ glitches for those plugins:
 ./patch-juce-software.py "/path/to/Plugin.vst3" --apply
 ```
 
-It keeps a `.orig` backup; `--revert` restores it. Tested with Zenbox. BSA's UI
-needs D2D images, so the software patch makes it blank; leave BSA on DXVK 2.7.1
-and expect minor layer artifacts.
+It keeps a `.orig` backup; `--revert` restores it. Verified with **Zenbox**, **Temperance Pro** and **Temperance Lite**. **ML Wavebreaker** renders correctly on DXVK 2.7.1 without the patch. BSA's UI needs D2D images, so the software patch makes it blank; leave BSA on DXVK 2.7.1 and expect minor layer artifacts.
 
 ## Requirements
 
