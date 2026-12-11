@@ -36,9 +36,9 @@ Fix: a small `xdg-open` shim that logs the URL, detaches the real browser, and r
 
 ### 4. Clicks stop working after a plugin crash
 
-A crashing Wine plugin can leave the compositor's `_NET_ACTIVE_WINDOW` stuck on a hidden 1x1 helper window. Clicks then go nowhere, even in other windows.
+A crashing Wine plugin can leave the compositor's `_NET_ACTIVE_WINDOW` stuck on a hidden 1x1 helper window. Worse, a full-screen override-redirect helper window can stack **above** the DAW and swallow every mouse click while the UI still looks normal.
 
-Fix: reset X input focus:
+Fix: run `fix-x-focus`. It unmaps the stale full-screen/1x1 override-redirect windows and resets X input focus:
 
 ```bash
 fix-x-focus

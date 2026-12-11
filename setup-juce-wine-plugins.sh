@@ -228,13 +228,35 @@ else
     mkdir -p "$(dirname "$FOCUS_HELPER")"
     cat > "$FOCUS_HELPER" <<'FOCUS'
 #!/bin/sh
-# Reset stale X11 input focus after a Wine plugin crash.  Without this the
-# compositor can keep focus on a hidden helper window and clicks stop working.
+# Remove stale override-redirect helper windows that sit above the DAW and
+# swallow mouse input, then reset X input focus.
 python3 - <<'PY'
 from Xlib import X, display
 d = display.Display()
-d.screen().root.set_input_focus(X.RevertToPointerRoot, X.CurrentTime)
+root = d.screen().root
+sw = d.screen().width_in_pixels
+sh = d.screen().height_in_pixels
+removed = []
+for w in list(root.query_tree().children):
+    try:
+        a = w.get_attributes()
+        if a.map_state != 2 or not a.override_redirect:
+            continue
+        g = w.get_geometry()
+        name = w.get_wm_name()
+        cls = w.get_full_property(d.intern_atom('WM_CLASS'), 0)
+        pid = w.get_full_property(d.intern_atom('_NET_WM_PID'), 0)
+        if name or cls or pid:
+            continue
+        if (g.width >= sw and g.height >= sh) or (g.width <= 2 and g.height <= 2):
+            w.unmap()
+            removed.append(hex(w.id))
+    except Exception:
+        pass
+root.set_input_focus(X.RevertToPointerRoot, X.CurrentTime)
 d.sync()
+if removed:
+    print('removed input-blocking overlay(s):', ', '.join(removed))
 PY
 FOCUS
     chmod +x "$FOCUS_HELPER"
