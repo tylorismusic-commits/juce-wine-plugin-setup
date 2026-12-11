@@ -119,7 +119,9 @@ StartupNotify=true
 EOF
 
 REAPER_BIN="$(command -v reaper 2>/dev/null || true)"
-[ "$REAPER_BIN" = "$HOME/.local/bin/reaper" ] && REAPER_BIN=""
+case "$REAPER_BIN" in
+    */.local/bin/reaper) REAPER_BIN="" ;;
+esac
 for c in /usr/lib/REAPER/reaper /opt/REAPER/reaper /usr/bin/reaper; do
     [ -n "$REAPER_BIN" ] && break
     [ -x "$c" ] && REAPER_BIN="$c"
