@@ -6,10 +6,17 @@ Provision or repair a Wine prefix for **JUCE 8/9 Windows VST3 plugins** whose GU
 
 ## Black Salt Audio Hub
 
-The Hub is a separate Avalonia/.NET app and currently remains a white box under
-Wine. It is only needed for account/update management; plugin installers and the
-plugins work independently. See **[HUB.md](HUB.md)** for what was tried and the
-remaining options.
+The Hub is Avalonia/.NET, not JUCE. It ships as a single-file bundle and
+defaults to ANGLE/DirectComposition, which Wine renders as a white box. Repack
+it into a normal self-contained app with software rendering:
+
+```bash
+WINEPREFIX="$HOME/.wine-eloy" ./build-hub-unpacked.sh
+WINEPREFIX="$HOME/.wine-eloy" ./run-bsa-hub.sh
+```
+
+The Hub then renders, signs in, and activates products. Details:
+**[HUB.md](HUB.md)**.
 
 ## Running plugin installers
 
