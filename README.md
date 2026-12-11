@@ -36,6 +36,31 @@ keeping the Hub and other plugins on system Wine in `~/.wine-eloy`:
 `wine-prefix-router` routes yabridge hosts by prefix. Details:
 **[WINE-D2D.md](WINE-D2D.md)**.
 
+## Another computer (Fedora)
+
+The Hub/plugin fixes are portable. Build a bundle on a working machine:
+
+```bash
+./make-bundle.sh
+```
+
+Copy `juce-wine-bundle.tar.zst` to the Fedora PC, then:
+
+```bash
+tar -xf juce-wine-bundle.tar.zst
+./install-bsa-fedora.sh --tray
+```
+
+The installer sets up Wine/yabridge (via dnf + the `patrickl/wine-tkg` COPR),
+the patched Wine, `~/.wine-bsa`, the repacked signed Hub, the Wine browser
+redirect (for sign-in), the REAPER wrapper, and the tray bridge. Then launch the
+Hub, sign in through the browser, click Install for each BSA product, and run
+`yabridgectl sync`.
+
+Requirements: Fedora with `sudo`, an internet connection, and your BSA
+account. The prebuilt Hub means no .NET SDK, no Hub installer, and no source
+build is needed on the target.
+
 ## Wine tray icons in the bar
 
 Wine uses XEmbed; Wayland bars use StatusNotifierItem. Use the XEmbed → SNI

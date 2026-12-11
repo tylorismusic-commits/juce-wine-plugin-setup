@@ -41,6 +41,10 @@ cp -a "$SRC/drive_c/users/${SUSER}/AppData/Roaming/Black Salt Audio/BSA Mix Bus/
 cp -a "$SRC/drive_c/users/${SUSER}/AppData/Roaming/Application Support/Black Salt Audio/BSAClipper/license.yfs" \
       "$R/Application Support/Black Salt Audio/BSAClipper/" 2>/dev/null || true
 
+if [ -x "$(dirname "$0")/install-browser-handler.sh" ]; then
+    PREFIX="$DST" "$(dirname "$0")/install-browser-handler.sh"
+fi
+
 echo "==> Copying the repacked Hub and its session data"
 SAPPS="$SRC/drive_c/users/$SUSER/AppData"
 DAPPS="$DST/drive_c/users/$WUSER/AppData"

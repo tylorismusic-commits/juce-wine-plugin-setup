@@ -1,23 +1,30 @@
 #!/bin/sh
-# Launch the repacked (unpacked) Black Salt Audio Hub under the d2d1/dcomp
-# patched Wine (needed by the BSA plugin GUIs as well).
-# Build the Hub first with ./build-hub-unpacked.sh.
+# Launch the repacked BSA Hub in the patched-Wine prefix (~/.wine-bsa).
 set -eu
 
-PREFIX="${WINEPREFIX:-$HOME/.wine-eloy}"
-HUB="$PREFIX/drive_c/users/tylor/AppData/Local/Programs/Black Salt Audio Hub (Wine)/BlackSaltAudioHub.exe"
+PREFIX="${WINEPREFIX:-$HOME/.wine-bsa}"
+WUSER="$(find "$PREFIX/drive_c/users" -maxdepth 1 -mindepth 1 -type d \
+    -printf '%f\n' 2>/dev/null | grep -vx Public | head -n1)"
+HUB="$PREFIX/drive_c/users/${WUSER:-$USER}/AppData/Local/Programs/Black Salt Audio Hub (Wine)/BlackSaltAudioHub.exe"
 if [ ! -x "$HUB" ]; then
-    # Fall back to any user profile in the prefix.
     HUB="$(find "$PREFIX/drive_c/users" -maxdepth 8 -type f \
         -path '*Black Salt Audio Hub (Wine)/BlackSaltAudioHub.exe' 2>/dev/null | head -n1)"
 fi
 if [ -z "${HUB:-}" ] || [ ! -x "$HUB" ]; then
-    echo "Unpacked Hub not found. Run ./build-hub-unpacked.sh first." >&2
+    echo "Unpacked Hub not found in $PREFIX." >&2
+    echo "Run ./build-hub-unpacked.sh or use the portable bundle installer." >&2
     exit 1
 fi
 
-WINE="wine"
-WINEPATH="winepath"
+WINE_ROOT="$HOME/.local/share/wine-d2d1-dcomp"
+if [ "$PREFIX" = "$HOME/.wine-bsa" ] && [ -x "$WINE_ROOT/bin/wine" ]; then
+    WINE="$WINE_ROOT/bin/wine"
+    WINEPATH="$WINE_ROOT/bin/winepath"
+    unset WINESERVER
+else
+    WINE="wine"
+    WINEPATH="winepath"
+fi
 
 export WINEPREFIX="$PREFIX"
 export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
