@@ -59,6 +59,8 @@ the REAPER wrapper, and the tray bridge. Then launch the
 Hub, sign in through the browser, click Install for each BSA product, and run
 `yabridgectl sync`.
 
+Full walkthrough: **[FEDORA.md](FEDORA.md)**.
+
 Requirements: Fedora with `sudo`, an internet connection, and your BSA
 account. The prebuilt Hub means no .NET SDK, no Hub installer, and no source
 build is needed on the target.

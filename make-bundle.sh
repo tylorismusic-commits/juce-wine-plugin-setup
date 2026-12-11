@@ -41,7 +41,7 @@ rm -f "$TMP/hub/Black Salt Audio Hub (Wine)/"*.pdb
 echo "==> Copying scripts"
 for f in install-bsa-fedora.sh install-browser-handler.sh install-wine-d2d.sh \
          wine-prefix-router run-bsa-hub.sh wine-sni-bridge.service \
-         WINE-D2D.md HUB.md TRAY.md README.md; do
+         WINE-D2D.md HUB.md TRAY.md FEDORA.md README.md; do
     src="$(dirname "$0")/$f"
     [ -f "$src" ] && cp -a "$src" "$TMP/"
 done
