@@ -4,6 +4,16 @@ Provision or repair a Wine prefix for **JUCE 8/9 Windows VST3 plugins** whose GU
 
 > **New here?** Read [HOW-IT-WORKS.md](HOW-IT-WORKS.md) first — it explains the two fixes in plain English, with a copy-paste Blackhole example.
 
+## Running plugin installers
+
+BSA/Black Salt installers are JUCE GUI apps. Launch them with the prefix's DXVK fix:
+
+```bash
+WINEPREFIX="$HOME/.wine-eloy" ./run-wine-installer.sh "/path/to/Installer.exe"
+```
+
+Full details, click steps and troubleshooting: **[INSTALLERS.md](INSTALLERS.md)**.
+
 ## Quick start: repair the primary prefix and patch Blackhole
 
 ```bash
