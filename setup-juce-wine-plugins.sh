@@ -43,7 +43,7 @@ GLOBAL_ENV=1
 BROWSER_SHIM=1
 REAPER=0
 REAPER_BIN="${REAPER_BIN:-/usr/lib/REAPER/reaper}"
-DXVK_VERB="${DXVK_VERB:-dxvk2061}"
+DXVK_VERB="${DXVK_VERB:-dxvk2071}"
 MSI=""
 PLUGIN_DIR=""
 
@@ -67,14 +67,14 @@ Options:
   --reaper               Create a REAPER launcher wrapper + desktop entry
   --reaper-bin PATH      REAPER binary for --reaper
                          (default: /usr/lib/REAPER/reaper)
-  --dxvk-verb VERB       winetricks DXVK verb (default: dxvk2061)
+  --dxvk-verb VERB       winetricks DXVK verb (default: dxvk2071)
                          Use 'dxvk' for the latest release.
   --dry-run              Print actions without changing anything
   -h, --help             Show this help
 
 What it does:
   1. Creates a win64 prefix (with --create) and sets Windows 10 mode.
-  2. Installs DXVK (default 2.6.1) + vcrun2022 through winetricks.
+  2. Installs DXVK (default 2.7.1) + vcrun2022 through winetricks.
   3. Sets DXVK_CONFIG in the session environment (unless --no-global-env),
      and optionally creates a REAPER launcher that exports it.
   4. Installs a detached xdg-open shim for activation links (unless disabled).
@@ -83,7 +83,8 @@ What it does:
 
 Notes:
   * DXVK 3.x can GPU-hang/crash some Direct2D plugins (verified with BSA Mix
-    Bus).  The default dxvk2061 verb avoids that regression.
+    Bus).  DXVK 2.7.1 is the sweet spot: 2.6.1 renders but loses mouse input
+    in Moonbase/JUCE 8.0.12 UIs; 2.7.1 restores input.
   * DXVK_CONFIG must be in the DAW process environment.  A dxvk.conf next to
     yabridge-host.exe is not sufficient for older JUCE 8.x plugins.
   * Some plugins (e.g. Drumforge DF-Q 2, JUCE 8.0.8) still crash inside Wine's

@@ -26,7 +26,7 @@ DXVK 3.x can GPU-hang and crash some Direct2D plugins (verified with **BSA Mix B
 DxvkSubmissionQueue: Timeout occured, GPU likely hung.
 ```
 
-Fix: use **DXVK 2.6.1** (`winetricks dxvk2061`).
+Fix: use **DXVK 2.7.1** (`winetricks dxvk2071`). DXVK 2.6.1 renders but loses mouse input in Moonbase/JUCE 8.0.12 windows; 2.7.1 restores it.
 
 ### 3. Activation links crash the DAW
 
@@ -45,6 +45,25 @@ fix-x-focus
 ```
 
 (Installed by the script. Run it after a crash, or restart the DAW.)
+
+### 5. Moonbase / AudioLoom plugin UIs (Canvas, BSA)
+
+JUCE 8.0.12 hard-codes the Direct2D renderer. Under Wine that can render but
+swallow mouse input (DXVK 2.7.1 fixes the input). Some UIs also glitch because
+Wine's `PushLayer`/`PopLayer` are stubs.
+
+For plugins that render correctly with JUCE's software renderer, `patch-juce-software.py`
+redirects the D2D constructor to the GDI one (the same data-level change JUCE
+8.0.13+ makes automatically under Wine). This fixes both input and D2D layer
+glitches for those plugins:
+
+```bash
+./patch-juce-software.py "/path/to/Plugin.vst3" --apply
+```
+
+It keeps a `.orig` backup; `--revert` restores it. Tested with Zenbox. BSA's UI
+needs D2D images, so the software patch makes it blank; leave BSA on DXVK 2.7.1
+and expect minor layer artifacts.
 
 ## Requirements
 
@@ -96,7 +115,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 | `--install-msi FILE` | Install an MSI into the prefix |
 | `--plugin-dir DIR` | VST3 directory to register instead of the prefix default |
 | `--no-dxvk` | Skip the DXVK install |
-| `--dxvk-verb VERB` | winetricks DXVK verb (default `dxvk2061`; use `dxvk` for latest) |
+| `--dxvk-verb VERB` | winetricks DXVK verb (default `dxvk2071`; use `dxvk` for latest) |
 | `--fonts` | Also install core fonts |
 | `--no-yabridge` | Do not add/sync with `yabridgectl` |
 | `--no-global-env` | Do not write `~/.config/environment.d/90-juce-wine.conf` |
@@ -108,7 +127,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 ## What it changes
 
 - Creates a win64 prefix (only with `--create`) and sets Windows 10 mode.
-- Installs DXVK **2.6.1** and `vcrun2022` via winetricks.
+- Installs DXVK **2.7.1** and `vcrun2022` via winetricks.
 - Writes `DXVK_CONFIG` to `~/.config/environment.d/90-juce-wine.conf`.
 - Installs `~/.local/bin/fix-x-focus`.
 - Installs `~/.local/bin/xdg-open` (detached browser shim; backs up an existing one).
@@ -119,7 +138,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 
 ## Notes and caveats
 
-- **DXVK 2.6.1 is pinned deliberately.** DXVK 3.2.1 caused reproducible GPU hangs with BSA Mix Bus. Remove the pin with `--dxvk-verb dxvk` only if you do not need those plugins.
+- **DXVK 2.7.1 is pinned deliberately.** DXVK 3.2.1 causes GPU hangs with BSA Mix Bus; DXVK 2.6.1 renders but loses mouse input in Moonbase/JUCE 8.0.12 UIs. Remove the pin with `--dxvk-verb dxvk` only if you do not need those plugins.
 - **JUCE versions differ.** Eloy Drums (JUCE 9.0.1) renders without the override; Zenbox (8.0.12), Drumforge (8.0.8) and BSA Mix Bus (8.0.12) need it.
 - **Wine 10/11 + yabridge 5.1.1 release builds** can be unstable. If `yabridgectl sync` fails, use a yabridge development build or Wine 9.21.
 - Some plugins still hit incomplete Wine Direct2D paths. Example: Drumforge **DF-Q 2** crashes with `d2d_device_context_DrawImage: Unhandled image`; that is a Wine limitation, not a prefix/config issue.
