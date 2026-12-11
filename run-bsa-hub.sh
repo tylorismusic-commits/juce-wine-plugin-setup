@@ -2,7 +2,7 @@
 # Launch the repacked BSA Hub in the patched-Wine prefix (~/.wine-bsa).
 set -eu
 
-PREFIX="${WINEPREFIX:-$HOME/.wine-bsa}"
+PREFIX="${BSA_PREFIX:-$HOME/.wine-bsa}"
 WUSER="$(find "$PREFIX/drive_c/users" -maxdepth 1 -mindepth 1 -type d \
     -printf '%f\n' 2>/dev/null | grep -vx Public | head -n1)"
 HUB="$PREFIX/drive_c/users/${WUSER:-$USER}/AppData/Local/Programs/Black Salt Audio Hub (Wine)/BlackSaltAudioHub.exe"
