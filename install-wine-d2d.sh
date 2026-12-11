@@ -9,6 +9,7 @@ VERSION="${VERSION:-build-11.0-1428-g72a2955fc3}"
 NAME="wine-d2d1-dcomp-11.0-1428-g72a2955fc3"
 DEST="${DEST:-$HOME/.local/share/wine-d2d1-dcomp}"
 BASE="https://github.com/giang17/wine/releases/download/$VERSION/$NAME-x86_64.tar.xz"
+CHECKSUM_URL="https://github.com/giang17/wine/releases/download/$VERSION/$NAME.sha256"
 
 if [ -x "$DEST/bin/wine" ]; then
     echo "Already installed: $DEST"
@@ -20,17 +21,29 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
 echo "==> Downloading $NAME"
-curl -sSL -o "$TMP/wine.tar.xz" "$BASE"
-curl -sSL -o "$TMP/wine.tar.xz.sha256" "$BASE.sha256" || true
+curl -fSL -o "$TMP/wine.tar.xz" "$BASE"
+curl -fsSL -o "$TMP/wine.tar.xz.sha256" "$CHECKSUM_URL" || true
 
 if [ -s "$TMP/wine.tar.xz.sha256" ]; then
-    expected="$(cut -d' ' -f1 "$TMP/wine.tar.xz.sha256")"
-    actual="$(sha256sum "$TMP/wine.tar.xz" | cut -d' ' -f1)"
-    if [ "$expected" != "$actual" ]; then
-        echo "Checksum mismatch" >&2
-        exit 1
+    # The release checksum file lists both the source and x86_64 archives.
+    expected="$(awk -v f="$(basename "$BASE")" \
+        '$2 == f || $2 == "*" f { print $1; exit }' "$TMP/wine.tar.xz.sha256")"
+    if [ -z "$expected" ]; then
+        expected="$(grep -oE '^[0-9a-f]{64}' "$TMP/wine.tar.xz.sha256" | head -n1 || true)"
     fi
-    echo "    checksum ok"
+    actual="$(sha256sum "$TMP/wine.tar.xz" | cut -d' ' -f1)"
+    if [ -z "$expected" ]; then
+        echo "WARNING: no checksum entry found; skipping verification" >&2
+    elif [ "$expected" != "$actual" ]; then
+        echo "Checksum mismatch for $(basename "$BASE")" >&2
+        echo "  expected: $expected" >&2
+        echo "  actual:   $actual" >&2
+        exit 1
+    else
+        echo "    checksum ok"
+    fi
+else
+    echo "WARNING: checksum file unavailable; skipping verification" >&2
 fi
 
 echo "==> Extracting"
