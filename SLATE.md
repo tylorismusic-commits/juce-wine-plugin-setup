@@ -12,7 +12,7 @@ first one.
 
 | Prefix | Wine | Holds |
 | --- | --- | --- |
-| `~/.wine-slate` | patched d2d1/dcomp (11.0) | **Slate Digital + JST** (cloud), open cloud session |
+| `~/.wine-slate` | patched d2d1/dcomp (11.0) | Slate/JST (cloud) + D2D plugins such as ML Amped Omni |
 | `~/.wine` | system Wine (11.23) | **Soundtoys** (local activation), other plugins |
 | `~/.wine-bsa` | patched d2d1/dcomp (11.0) | BSA Hub/plugins |
 

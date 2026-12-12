@@ -108,3 +108,14 @@ python3 patch-juce-software.py \
 
 It creates a `.orig` backup; `--revert` restores it. Rescan the plugin in the
 DAW afterwards. This is independent of Slate and of the BSA prefix.
+
+If the GDI patch still glitches or crashes (ML Amped Omni does), use the
+patched D2D Wine instead:
+
+1. Copy the plugin into `~/.wine-slate`.
+2. Restore its original D2D binary from `.orig` (do not use the GDI build).
+3. Copy its `Program Files` / `ProgramData` / `AppData` data folders.
+4. `yabridgectl sync`.
+
+The router already sends `~/.wine-slate` to the patched Wine. Verified with
+ML Amped Omni: 8,959 host/plugin messages, no crash.
