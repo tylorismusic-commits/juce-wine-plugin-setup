@@ -159,6 +159,37 @@ If a licensed plugin loads but another does not, compare the license list.
 Soundtoys EffectRack is a good smoke test. Unlicensed Slate/JST products will
 hang at load even when PACE itself is healthy.
 
+## Slate Digital specifically
+
+Slate Digital is an outlier. With iLok Cloud open and the license present,
+JST and Soundtoys load, but the 2025 Slate plugin builds crash in their
+protected DLL:
+
+```text
+err:virtual:virtual_setup_exception stack overflow ...
+fixme:unwind:eval_expression unhandled opcode ...
+```
+
+Slate also has its own **Slate Digital Connect** app. Version 1.29.1 starts but
+shows:
+
+> We could not load the application. Please check your internet connection…
+
+That is a **401 Unauthorized**, not a network failure. Signing into iLok is not
+enough; Slate Connect needs its own Complete Access login.
+
+1. Open Slate Digital Connect in the same prefix.
+2. Click **Sign in** (top right) and complete the browser login.
+3. Let it finish the update it starts downloading.
+4. Update the plugins from Complete Access if Connect offers it, or use the
+   offline installers at <https://app.completeaccess.audio/installers>.
+5. Load the updated plugin with REAPER closed, then rescan.
+
+If the updated build still hits the `unwind`/stack-overflow crash, that is a
+Wine incompatibility in Slate's protection layer, not licensing. At that point
+the options are a different Wine build (for example the patched Wine in an
+isolated prefix) or Windows. JST/Soundtoys do not have this problem.
+
 ## Known Wine limitation
 
 PACE's machine bindings are not fully stable across Wine prefix restarts.
