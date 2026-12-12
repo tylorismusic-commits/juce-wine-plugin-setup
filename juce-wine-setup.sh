@@ -29,6 +29,7 @@ PATCH=1
 TARGET=""
 NO_ASK=0
 CLOUD_OPEN=0
+FIX_DEPS=0
 NEEDS_D2D=0
 USES_ILOK=0
 ILOK_CLOUD=0
@@ -49,15 +50,16 @@ Usage: juce-wine-setup.sh [options]
 Guided setup for Windows JUCE plugins under Wine. With no options it asks
 questions. Non-interactive options:
 
-  --type NAME        studio | ilok | uad | native | cradle | optimize | desktop |
-                     bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9 |
-                     smart | diagnose
+  --type NAME        check | studio | ilok | uad | native | cradle | optimize |
+                     desktop | bsa | audioloom | eventide | drumforge | eloy |
+                     juce8 | juce9 | smart | diagnose
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
   --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
   --license-installer PATH  PACE License Support installer (iLok/UAD)
   --ilok-account ID  iLok account for automatic cloud reopen (studio/ilok)
   --ilok-cloud-open  after iLok setup, offer to open the iLok Cloud session
+  --fix              with check/studio: install missing packages/verbs
   --target NAME      smart only: system | d2d | cloud | slate
   --no-ask           smart only: use detection, do not prompt
   --no-patch         do not apply the JUCE software-renderer patch
@@ -66,6 +68,7 @@ questions. Non-interactive options:
   -h, --help         this help
 
 Types:
+  check      explain/check host tools and every Wine prefix (doctor)
   studio     first-time studio setup: iLok/PACE, then UAD/UA Connect
   ilok       PACE License Support + iLok license checks in ~/.wine-slate
   uad        UA Connect + PACE + component auto-installer in ~/.wine-slate
@@ -97,6 +100,7 @@ while [ $# -gt 0 ]; do
         --license-installer) LICENSE_INSTALLER="${2:?--license-installer needs a path}"; shift ;;
         --ilok-account) ILOK_ACCOUNT="${2:?--ilok-account needs a value}"; shift ;;
         --ilok-cloud-open|--cloud-open) CLOUD_OPEN=1 ;;
+        --fix) FIX_DEPS=1 ;;
         --target) TARGET="${2:?--target needs a value}"; shift ;;
         --smart|--auto) TYPE=smart ;;
         --no-ask) NO_ASK=1 ;;
@@ -117,9 +121,9 @@ command -v pacman >/dev/null 2>&1 && PM=pacman
 
 pkgs_for_pm() {
     case "$PM" in
-        pacman) echo "wine-staging winetricks cabextract p7zip curl tar xz zstd python python-xlib python-dbus python-gobject openssl xdg-utils" ;;
-        dnf)    echo "wine winetricks cabextract p7zip curl tar xz zstd python3 openssl xdg-utils" ;;
-        apt)    echo "wine winetricks cabextract p7zip-full curl tar xz-utils zstd python3 python3-xlib python3-dbus python3-gi openssl xdg-utils" ;;
+        pacman) echo "wine-staging winetricks cabextract p7zip curl tar xz zstd python python-xlib python-dbus python-gobject openssl xdg-utils fontconfig desktop-file-utils" ;;
+        dnf)    echo "wine winetricks cabextract p7zip curl tar xz zstd python3 python3-xlib python3-dbus python3-gobject openssl xdg-utils fontconfig desktop-file-utils" ;;
+        apt)    echo "wine winetricks cabextract p7zip-full curl tar xz-utils zstd python3 python3-xlib python3-dbus python3-gi openssl xdg-utils fontconfig desktop-file-utils" ;;
         *)      echo "" ;;
     esac
 }
@@ -144,7 +148,7 @@ install_packages() {
 
 check_base() {
     missing=""
-    base="curl tar zstd python3 openssl"
+    base="curl tar zstd python3 openssl cabextract 7z"
     case "$TYPE" in
         bsa) need="" ;;  # patched Wine is installed separately
         *)   need="wine winetricks" ;;
@@ -522,6 +526,7 @@ ensure_slate_prefix() {
 category_name() {
     case "$1" in
         studio) echo "first-time studio setup (iLok/PACE + UAD)" ;;
+        check) echo "prerequisites / doctor" ;;
         ilok) echo "iLok / PACE licensing" ;;
         native) echo "Native Instruments / Kontakt 8 (ni-wine)" ;;
         cradle) echo "Cradle Hub / GGD browser redirect" ;;
@@ -547,6 +552,7 @@ if [ -z "$TYPE" ]; then
 What do you want to do?
 
   FIRST-TIME SETUP
+   0) Check prerequisites / doctor (start here)
    1) Studio setup: iLok/PACE, then UAD/UA Connect (recommended)
    2) iLok/PACE licensing only
    3) Slate / JST / cloud iLok help
@@ -570,8 +576,9 @@ What do you want to do?
   17) Optimize plugin load times + clean REAPER list
   18) Repair desktop launchers (iLok, UA Connect, BSA Hub, Cradle)
 EOF
-    ask "Choice [1-18]:" choice
+    ask "Choice [0-18]:" choice
     case "$choice" in
+        0) TYPE=check ;;
         1) TYPE=studio ;;
         2) TYPE=ilok ;;
         3) TYPE=slatehelp ;;
@@ -601,7 +608,7 @@ EOF
 fi
 
 case "$TYPE" in
-    studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|desktop|bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
+    check|studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|desktop|bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
     *) die "unknown --type '$TYPE' (try --help)" ;;
 esac
 
@@ -679,7 +686,7 @@ esac
 choose_target
 case "$TYPE" in
     studio|ilok|uad) PATCH=0; [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
-    native|cradle|diagnose|slatehelp|optimize|desktop|eloy|juce9) PATCH=0 ;;
+    check|native|cradle|diagnose|slatehelp|optimize|desktop|eloy|juce9) PATCH=0 ;;
 esac
 
 say "Setup plan"
@@ -715,6 +722,23 @@ install_desktop_entries() {
         "$TOOLS/install-desktop-entries.sh" --dry-run
     else
         "$TOOLS/install-desktop-entries.sh" || true
+    fi
+}
+
+check_setup() {
+    if [ ! -x "$TOOLS/check-prerequisites.sh" ]; then
+        die "check-prerequisites.sh not found in $TOOLS"
+    fi
+    if [ "$DRY" -eq 1 ]; then
+        "$TOOLS/check-prerequisites.sh" --dry-run
+    elif [ "$FIX_DEPS" -eq 1 ] || [ "$NO_ASK" -eq 0 ]; then
+        if [ "$NO_ASK" -eq 1 ]; then
+            "$TOOLS/check-prerequisites.sh" --fix --yes
+        else
+            "$TOOLS/check-prerequisites.sh" --fix
+        fi
+    else
+        "$TOOLS/check-prerequisites.sh"
     fi
 }
 
@@ -777,7 +801,7 @@ case "$TYPE" in
     studio|ilok|uad) echo "  prefix:    ${PREFIX:-$SLATE_PREFIX} (patched Wine)" ;;
     native) echo "  prefix:    ${PREFIX:-$HOME/.wine-ni} (ni-wine)" ;;
     cradle) echo "  prefix:    ${PREFIX:-$HOME/.wine} (system Wine)" ;;
-    diagnose|slatehelp|optimize|desktop) echo "  prefix:    all known prefixes" ;;
+    check|diagnose|slatehelp|optimize|desktop) echo "  prefix:    all known prefixes" ;;
     *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
 esac
 echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
@@ -803,7 +827,7 @@ preflight_safety() {
     else
         target="${PREFIX:-$ELOY_PREFIX}"
         case "$TYPE" in
-            diagnose|slatehelp|optimize|desktop)
+            check|diagnose|slatehelp|optimize|desktop)
                 echo "  target:   all known prefixes (safe changes)"
                 return 0 ;;
         esac
@@ -870,7 +894,7 @@ fi
 preflight_safety
 check_base
 case "$TYPE" in
-    uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize|desktop) : ;;  # no winetricks step
+    check|uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize|desktop) : ;;  # no winetricks step
     *) if [ "$TARGET" = slate ]; then :; else ensure_current_winetricks; fi ;;
 esac
 ensure_tools
@@ -1219,6 +1243,8 @@ If the installer failed with -1073741819, see BSA-INSTALLERS.md.
 EOF
         ;;
     studio)
+        say "Checking prerequisites first (app components marked MISS are installed below)"
+        check_setup
         install_ilok
         say "iLok step finished; continuing to UAD"
         install_uad
@@ -1240,6 +1266,9 @@ EOF
         ;;
     diagnose)
         diagnose_setup
+        ;;
+    check)
+        check_setup
         ;;
     optimize)
         optimize_setup

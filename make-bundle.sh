@@ -42,10 +42,13 @@ echo "==> Copying scripts"
 for f in install-bsa-fedora.sh install-bsa-arch.sh install-browser-handler.sh \
          install-wine-d2d.sh wine-prefix-router run-bsa-hub.sh bsa-sync.sh \
          bsa-auto-install.sh setup-daw-compat.sh patch-juce-software.py \
-         BSA-INSTALLERS.md \
-         juce-wine-setup.sh WIZARD.md \
+         BSA-INSTALLERS.md check-prerequisites.sh PREREQUISITES.md START-HERE.md \
+         juce-wine-setup.sh WIZARD.md STUDIO-SETUP.md OPTIMIZE.md KONTAKT.md \
+         CRADLE-GGD.md \
          wine-sni-bridge.service WINE-D2D.md HUB.md TRAY.md ARCH.md ELOY.md \
-         install-eloy-fedora.sh \
+         install-eloy-fedora.sh install-desktop-entries.sh install-wine-warmup.sh \
+         wine-plugin-warmup.sh install-yabridge-groups.sh install-cradle-handler.sh \
+         patch-wine-sni-bridge.py clean-reaper-plugin-cache.py slim-wine-fonts.sh \
          FEDORA.md DEBIAN-UBUNTU.md FROM-SCRATCH.md README.md; do
     src="$(dirname "$0")/$f"
     [ -f "$src" ] && cp -a "$src" "$TMP/"

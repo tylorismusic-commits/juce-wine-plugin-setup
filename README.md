@@ -17,10 +17,26 @@ It also contains the tested fixes for:
 > vendor installers, content libraries, or licenses. Download those from the
 > vendor with your own account.
 
+## New here?
+
+Start with **[START-HERE.md](START-HERE.md)**. It gives the short beginner path,
+the three commands to run, and links to the one page you need next.
+
+Then:
+
+1. **[PREREQUISITES.md](PREREQUISITES.md)** — what Wine, yabridge and winetricks
+   are, and what each prefix needs.
+2. `check-prerequisites.sh` — checks the machine and every prefix.
+3. `juce-wine-setup.sh --type studio` — iLok/PACE then UAD/UA Connect.
+4. **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** — what success looks like.
+
 ## Start here
 
 | Situation | Read |
 | --- | --- |
+| **I am new to Linux audio** | **[START-HERE.md](START-HERE.md)** |
+| **What do I need installed?** | **[PREREQUISITES.md](PREREQUISITES.md)** + `check-prerequisites.sh` |
+| **All documents, grouped** | **[docs/INDEX.md](docs/INDEX.md)** |
 | **I want a guided installer that asks questions** | **[WIZARD.md](WIZARD.md)** — `curl` + run |
 | **I want a producer-ready machine in one day** | **[STUDIO-SETUP.md](STUDIO-SETUP.md)** |
 | **Plugins take 1–2 minutes to open** | **[OPTIMIZE.md](OPTIMIZE.md)** + `--type optimize` |
@@ -45,6 +61,12 @@ It also contains the tested fixes for:
 | See what a working setup looks like | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** |
 
 ## Screenshots
+
+![REAPER with UAD 1176, GGD One Kit Wonder and BSA Clipper](docs/screenshots/reaper-studio-stack.png)
+
+REAPER 7.86 with **UADx 1176**, **GGD One Kit Wonder: The Downbeat**, and
+**BSA Clipper** loaded through yabridge at the same time. More:
+**[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)**.
 
 | BSA Hub | BSA Mix Bus |
 | --- | --- |
@@ -112,7 +134,8 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 
 | Script | What it does |
 | --- | --- |
-| `juce-wine-setup.sh` | Guided installer for BSA, AudioLoom, Eventide, Drumforge, Eloy, generic JUCE |
+| `check-prerequisites.sh` | Doctor: host packages, yabridge, and every prefix's Wine/winetricks/components |
+| `juce-wine-setup.sh` | Guided installer for check, studio, iLok, UAD, BSA, AudioLoom, Eventide, Drumforge, Eloy, generic JUCE |
 | `install-bsa-arch.sh` | One-command BSA setup on Arch from a portable bundle |
 | `install-bsa-fedora.sh` | One-command BSA setup on Fedora from a portable bundle |
 | `install-eloy-fedora.sh` | Creates the Eloy prefix, installs DXVK, optionally runs the MSI |
@@ -238,18 +261,33 @@ command output and the `wine version` line when asking for help.
 
 ## Requirements
 
-- Linux with Wine 11.x and working OpenGL/Vulkan drivers
-- yabridge 5.1.1+ and `yabridgectl`
-- Python 3, `curl`, `tar`, `zstd`
-- Java/OpenSSL only when rebuilding the Hub
-- Fedora 44/45 package names are in [FEDORA.md](FEDORA.md); Arch in
-  [ARCH.md](ARCH.md)
+| Need | Why |
+| --- | --- |
+| Linux + OpenGL/Vulkan driver | plugin GUIs and DXVK |
+| Wine 10/11 | runs the Windows plugins |
+| yabridge + `yabridgectl` | bridges VST/VST3 into REAPER |
+| winetricks | per-prefix fonts/VC++/.NET/DXVK |
+| Python 3, curl, tar, zstd, cabextract, 7z | helpers and installers |
+
+Full per-prefix explanation and Fedora/Arch/Ubuntu package commands:
+**[PREREQUISITES.md](PREREQUISITES.md)**.
+
+Run the doctor first:
+
+```bash
+./check-prerequisites.sh
+```
+
+Java/OpenSSL only when rebuilding the BSA Hub.
 
 ## Repository layout
 
 ```text
 .
 ├── README.md                 ← this index
+├── START-HERE.md             ← beginner path (read this first)
+├── PREREQUISITES.md          ← Wine/yabridge/winetricks per prefix
+├── docs/INDEX.md             ← all docs grouped by task
 ├── WIZARD.md                 ← guided installer
 ├── FROM-SCRATCH.md           ← build with your own Hub installer
 ├── FEDORA.md                 ← Fedora bundle and install
@@ -270,7 +308,9 @@ command output and the `wine version` line when asking for help.
 ├── docs/
 │   ├── SCREENSHOTS.md
 │   └── screenshots/
+├── check-prerequisites.sh    ← doctor for host + every prefix
 ├── juce-wine-setup.sh
+├── install-desktop-entries.sh
 ├── install-bsa-arch.sh
 ├── install-bsa-fedora.sh
 ├── install-eloy-fedora.sh

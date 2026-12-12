@@ -4,6 +4,19 @@ All examples are from the working setup described in this repo: BSA Hub in
 `~/.wine-bsa` under the patched Wine, BSA plugins loaded through yabridge, and
 Eloy/Zenbox on system Wine in `~/.wine-eloy`.
 
+## The whole studio in REAPER
+
+![REAPER with UAD 1176, GGD One Kit Wonder and BSA Clipper](screenshots/reaper-studio-stack.png)
+
+One REAPER 7.86 session with three plugin lines loaded at once:
+
+- **UADx 1176 FET Compressor** from `~/.wine-slate` (patched Wine + PACE)
+- **GGD One Kit Wonder: The Downbeat** from `~/.wine` (system Wine)
+- **BSA Clipper** from `~/.wine-bsa` (patched Wine + BSA Hub)
+
+The mixer at the bottom shows each plugin on its own track. This is the setup
+the wizard and the prefix table are designed to produce.
+
 ## Hub — library, installs, activation
 
 ![BSA Hub library](screenshots/hub.png)

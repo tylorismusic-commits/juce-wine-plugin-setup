@@ -18,6 +18,7 @@ The wizard is safe to re-run. It never deletes a prefix.
 
 | Step | What | Wizard | Time |
 | --- | --- | --- | --- |
+| 0 | Check host + prefix prerequisites | `--type check` | 1 min |
 | 1 | System packages, Wine, yabridge, DAW launchers | any first run | 10-20 min |
 | 2 | iLok / PACE licensing | `--type ilok` | 10 min |
 | 3 | UAD / UA Connect | `--type uad` | 15 min + downloads |

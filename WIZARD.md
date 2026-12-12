@@ -48,6 +48,7 @@ FIX / CHECK
 
 | Path | Prefix | Wine | What happens |
 | --- | --- | --- | --- |
+| `check` | all | — | host tools + every prefix; can install missing packages |
 | `studio` | `~/.wine-slate` | patched d2d1/dcomp | iLok/PACE, then UA Connect + UAD watcher |
 | `ilok` | `~/.wine-slate` | patched d2d1/dcomp | installs License Support 5.10.5, starts PACE, checks licenses, opens ILM |
 | `uad` | `~/.wine-slate` | patched d2d1/dcomp | installs UA Connect, starts PACE + component watcher, opens UA Connect |
@@ -66,6 +67,12 @@ FIX / CHECK
 there. It is the shared prefix for non-BSA JUCE plugins; the name is historical.
 
 ## Examples
+
+**Check a new machine first:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type check
+```
 
 **First-time studio (iLok → UAD):**
 
@@ -147,6 +154,7 @@ See [ELOY.md](ELOY.md) for the content path and licensing.
 --prefix PATH      override the prefix
 --license-installer PATH  PACE License Support installer (iLok/UAD)
 --ilok-account ID  iLok account for automatic cloud reopen
+--fix              with check/studio: install missing packages/verbs
 --ilok-cloud-open  after iLok setup, offer to open the iLok Cloud session
 --no-patch         do not apply the JUCE software-renderer patch
 --no-deps          do not install system packages
