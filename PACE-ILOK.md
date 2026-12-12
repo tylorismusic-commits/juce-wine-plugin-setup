@@ -161,6 +161,10 @@ hang at load even when PACE itself is healthy.
 
 ## Slate Digital specifically
 
+See **[SLATE.md](SLATE.md)** for the working installer path and current builds.
+The short version: update to the 2026 builds; the 2025 Infinity builds crash.
+
+
 Slate Digital is an outlier. With iLok Cloud open and the license present,
 JST and Soundtoys load, but the 2025 Slate plugin builds crash in their
 protected DLL:

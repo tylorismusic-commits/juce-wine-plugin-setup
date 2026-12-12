@@ -34,6 +34,7 @@ It also contains the tested fixes for:
 | Wine tray icon floats instead of using the bar | **[TRAY.md](TRAY.md)** |
 | Use **Ardour, Mixbus, Bitwig, Carla, or Waveform** | **[HOSTS.md](HOSTS.md)** |
 | iLok/PACE plugin hangs (Slate, JST, Soundtoys) | **[PACE-ILOK.md](PACE-ILOK.md)** |
+| Install/update **Slate Digital** or **Kilohearts** | **[SLATE.md](SLATE.md)** + `./slate-versions.sh` |
 | Installer/deletes fail with "Operation not permitted" | `lsattr -d ...` (see PACE-ILOK.md) |
 | See what a working setup looks like | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** |
 
@@ -88,6 +89,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | Plain-English explanation of DXVK, D2D, focus and the software patch |
 | **[HOSTS.md](HOSTS.md)** | Using the plugins in Ardour/Bitwig/Carla/Mixbus and the required environment |
 | **[PACE-ILOK.md](PACE-ILOK.md)** | PACE 5.10.5, license DB repair, and why unlicensed plugins hang |
+| **[SLATE.md](SLATE.md)** | Complete Access direct installers, current Slate/Kilohearts builds |
 | **[TRAY.md](TRAY.md)** | XEmbed → StatusNotifierItem bridge for Wine tray icons |
 | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** | Screenshot gallery with captions |
 
@@ -106,6 +108,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `run-bsa-hub.sh` | Launches the Hub in `~/.wine-bsa` |
 | `setup-daw-compat.sh` | Writes session env + launchers for Ardour/Carla/Bitwig/Mixbus/Waveform |
 | `check-ilok.sh` | Diagnoses iLok/PACE plugins that hang before their window opens |
+| `slate-versions.sh` | Lists current Slate/Kilohearts builds and direct-download links |
 | `bsa-auto-install.sh` | Watches Hub downloads and patches failing JUCE installers |
 | `bsa-sync.sh` | Registers the BSA prefix and runs `yabridgectl sync` |
 | `wine-prefix-router` | yabridge `WINELOADER` shim, routes by prefix |
@@ -199,6 +202,7 @@ command output and the `wine version` line when asking for help.
 ├── HOW-IT-WORKS.md           ← technical explanation
 ├── HOSTS.md                  ← Ardour/Bitwig/Carla/Mixbus
 ├── PACE-ILOK.md              ← iLok/PACE repair and license checks
+├── SLATE.md                  ← Slate Digital / Kilohearts installers
 ├── TRAY.md                   ← tray bridge
 ├── docs/
 │   ├── SCREENSHOTS.md
@@ -213,6 +217,7 @@ command output and the `wine version` line when asking for help.
 ├── sign-hub.sh
 ├── run-bsa-hub.sh
 ├── check-ilok.sh
+├── slate-versions.sh
 ├── setup-daw-compat.sh
 ├── bsa-auto-install.sh
 ├── bsa-sync.sh
