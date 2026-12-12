@@ -86,6 +86,21 @@ in testing. The old builds exchanged **0** before the stack overflow.
 Virtual Mix Rack's April 2025 build also loaded (1,054 messages), but update it
 to the 2026 build when convenient. Kilohearts was not installed during testing.
 
+## REAPER keeps a stale scan entry
+
+If a plugin was reinstalled or replaced while REAPER was open, REAPER can keep a
+bad cache entry and appear to hang on that plugin. Close REAPER first, then:
+
+```bash
+C="$HOME/.config/REAPER/reaper-vstplugins64.ini"
+cp "$C" "$C.bak.$(date +%s)"
+grep -vE '^(Inf_EQ|Inf_Horizon)\.(vst3|dll|so)=' "$C" > "$C.new"
+mv "$C.new" "$C"
+```
+
+Reopen REAPER and let it rescan. Never run a plugin installer while REAPER is
+open; the scan can hit a half-written VST3 and block the UI.
+
 ## If a plugin still fails
 
 - Confirm `iloktool cloud --status` says `Open`.
