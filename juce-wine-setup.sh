@@ -248,8 +248,13 @@ setup_eloy_prefix() {
         "$TOOLS/setup-juce-wine-plugins.sh" --prefix "$ELOY_PREFIX" --create --reaper
     else
         say "Using existing prefix $ELOY_PREFIX"
-        if [ "$DRY" -eq 0 ]; then
-            "$TOOLS/setup-juce-wine-plugins.sh" --prefix "$ELOY_PREFIX" --reaper >/dev/null 2>&1 || true
+        if [ "${WIZARD_SETUP_PREFIX:-0}" = 1 ]; then
+            say "Refreshing prefix setup (WIZARD_SETUP_PREFIX=1)"
+            if [ "$DRY" -eq 0 ]; then
+                "$TOOLS/setup-juce-wine-plugins.sh" --prefix "$ELOY_PREFIX" --reaper
+            fi
+        else
+            say "Skipping full prefix setup (existing prefix; set WIZARD_SETUP_PREFIX=1 to force)"
         fi
     fi
     ensure_router

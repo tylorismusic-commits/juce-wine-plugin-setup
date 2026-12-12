@@ -48,6 +48,8 @@ It also:
 
 - installs missing distro packages if needed (Arch/Fedora/Debian package names)
 - installs a current winetricks if the distro version lacks `dxvk2071`
+- skips the full prefix setup when the target prefix already exists
+  (`WIZARD_SETUP_PREFIX=1` forces a refresh)
 - refuses to run the patched Wine against `~/.wine`; BSA stays in `~/.wine-bsa`
 - leaves existing prefixes (`~/.wine`, `~/.wine-ni`, `~/.wine-eloy`) untouched
 - warns about iLok/PACE prefixes and points at `check-ilok.sh`
