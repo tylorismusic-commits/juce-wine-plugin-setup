@@ -180,6 +180,15 @@ def main():
         "status": "REMOVED",
         "notes": "Removed after account cancellation/credential failures.",
     })
+    rows.append({
+        "vendor": "Kilohearts",
+        "plugin": "Kilohearts Bundle",
+        "formats": "VST2+VST3",
+        "arch": "64-bit",
+        "prefixes": "~/.wine (removed)",
+        "status": "REMOVED",
+        "notes": "Removed; modules required iLok licenses that were not installed.",
+    })
 
     rows.sort(key=lambda r: (r["vendor"].lower(), r["plugin"].lower()))
 
