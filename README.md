@@ -136,6 +136,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `install-browser-handler.sh` | Sends Wine http(s) URLs to the Linux browser |
 | `install-cradle-handler.sh` | Registers `app.cradle://` / `cradle://` so Cradle Hub and GGD sign-in returns from the browser |
 | `patch-wine-sni-bridge.py` | Hides the floating Wine tray host and fixes Noctalia/HiDPI tray menus |
+| `install-desktop-entries.sh` | Prefix-aware iLok, UA Connect, BSA Hub and Cradle launchers; removes duplicates |
 | `wine-plugin-warmup.sh` | Starts Wine/PACE/UA Helper and page-caches WebView2/plugin files at login |
 | `install-wine-warmup.sh` | Installs the warm-up script and systemd user service |
 | `install-yabridge-groups.sh` | Groups UAD/BSA/Canvas plugins into shared Wine hosts |
@@ -183,6 +184,12 @@ sh /tmp/juce-wine-setup.sh --type cradle
 
 ```bash
 sh /tmp/juce-wine-setup.sh --type optimize
+```
+
+**Repair desktop launchers:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type desktop
 ```
 
 **BSA on Fedora/Arch from a bundle:**

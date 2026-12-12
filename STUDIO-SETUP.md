@@ -26,7 +26,32 @@ The wizard is safe to re-run. It never deletes a prefix.
 | 6 | Cradle Hub / GGD browser callback | `--type cradle` | 5 min |
 | 7 | Other plugins (BSA, Eloy, JUCE) | menu choices | as needed |
 
-`--type studio` runs steps 2 and 3 together.
+`--type studio` runs steps 2 and 3 together. It also installs the desktop
+launchers and the login warm-up, so the next boot behaves the same way.
+
+## Desktop launchers
+
+`--type studio`, `--type ilok`, `--type uad` and `--type desktop` install
+prefix-aware launchers:
+
+| Launcher | Prefix | Runner |
+| --- | --- | --- |
+| iLok License Manager | `~/.wine-slate` | patched Wine |
+| iLok Cloud Session | `~/.wine-slate` | patched Wine |
+| UA Connect (UAD) | `~/.wine-slate` | patched Wine |
+| Black Salt Audio Hub | `~/.wine-bsa` | patched Wine |
+| Cradle Hub | `~/.wine` | system Wine |
+
+They replace the Wine-generated entries, which often point at deleted test
+prefixes such as `.wine-slate-test` or `.wine-studiotest`. Run this any time the
+menu has duplicates:
+
+```bash
+./juce-wine-setup.sh --type desktop
+```
+
+On Fedora KDE the installer also refreshes `kbuildsycoca6`; on other desktops it
+runs `update-desktop-database`.
 
 ## Prefix map
 

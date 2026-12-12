@@ -56,6 +56,7 @@ FIX / CHECK
 | `slatehelp` | `~/.wine-slate` | patched d2d1/dcomp | prints the Slate/JST/cloud checklist |
 | `diagnose` | all | — | prints prefixes, PACE, yabridge, and license summaries |
 | `optimize` | all | — | warm-up service, yabridge groups, font slimming, REAPER cache cleanup |
+| `desktop` | all | — | writes prefix-aware iLok, UA Connect, BSA Hub and Cradle launchers; removes Wine-generated duplicates |
 | `smart` | varies | system or patched | detects D2D/iLok and asks where to install |
 | `bsa` | `~/.wine-bsa` | patched d2d1/dcomp | patches JUCE 8.0.x installers |
 | `audioloom` / `eventide` / `drumforge` / `juce8` | `~/.wine-eloy` | system + DXVK | patches newly installed JUCE 8 plugins |
@@ -106,6 +107,12 @@ sh /tmp/juce-wine-setup.sh --type cradle
 sh /tmp/juce-wine-setup.sh --type optimize
 ```
 
+**Repair desktop launchers:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type desktop
+```
+
 **BSA Silencer / Low Control / Instinct:**
 
 ```bash
@@ -132,12 +139,14 @@ See [ELOY.md](ELOY.md) for the content path and licensing.
 ## Non-interactive options
 
 ```text
---type NAME        studio | ilok | uad | native | cradle | optimize | bsa |
-                   audioloom | eventide | drumforge | eloy | juce8 | juce9 | smart | diagnose
+--type NAME        studio | ilok | uad | native | cradle | optimize | desktop |
+                   bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9 |
+                   smart | diagnose
 --installer PATH   .exe, .msi, or a folder containing one
 --content PATH     Eloy content folder (optional)
 --prefix PATH      override the prefix
 --license-installer PATH  PACE License Support installer (iLok/UAD)
+--ilok-account ID  iLok account for automatic cloud reopen
 --ilok-cloud-open  after iLok setup, offer to open the iLok Cloud session
 --no-patch         do not apply the JUCE software-renderer patch
 --no-deps          do not install system packages

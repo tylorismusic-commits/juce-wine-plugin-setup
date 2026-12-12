@@ -21,6 +21,7 @@ TYPE=""
 INSTALLER=""
 CONTENT=""
 LICENSE_INSTALLER=""
+ILOK_ACCOUNT=""
 PREFIX=""
 DRY=0
 NO_DEPS=0
@@ -48,12 +49,14 @@ Usage: juce-wine-setup.sh [options]
 Guided setup for Windows JUCE plugins under Wine. With no options it asks
 questions. Non-interactive options:
 
-  --type NAME        studio | ilok | uad | native | cradle | optimize | bsa | audioloom |
-                     eventide | drumforge | eloy | juce8 | juce9 | smart | diagnose
+  --type NAME        studio | ilok | uad | native | cradle | optimize | desktop |
+                     bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9 |
+                     smart | diagnose
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
   --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
   --license-installer PATH  PACE License Support installer (iLok/UAD)
+  --ilok-account ID  iLok account for automatic cloud reopen (studio/ilok)
   --ilok-cloud-open  after iLok setup, offer to open the iLok Cloud session
   --target NAME      smart only: system | d2d | cloud | slate
   --no-ask           smart only: use detection, do not prompt
@@ -69,6 +72,7 @@ Types:
   native     Native Instruments / Kontakt 8 via the ni-wine package
   cradle     Cradle Hub / GGD browser redirect (app.cradle://)
   optimize   warm up Wine, group heavy plugins, slim fonts, clean REAPER cache
+  desktop    install/replace iLok, UA Connect, BSA Hub and Cradle launchers
   diagnose   print prefix, PACE, yabridge and license status
   bsa        Black Salt Audio plugin installer (patched Wine, ~/.wine-bsa)
   audioloom  AudioLoom/Moonbase JUCE 8 (system Wine, software patch)
@@ -91,6 +95,7 @@ while [ $# -gt 0 ]; do
         --content) CONTENT="${2:?--content needs a path}"; shift ;;
         --prefix) PREFIX="${2:?--prefix needs a path}"; shift ;;
         --license-installer) LICENSE_INSTALLER="${2:?--license-installer needs a path}"; shift ;;
+        --ilok-account) ILOK_ACCOUNT="${2:?--ilok-account needs a value}"; shift ;;
         --ilok-cloud-open|--cloud-open) CLOUD_OPEN=1 ;;
         --target) TARGET="${2:?--target needs a value}"; shift ;;
         --smart|--auto) TYPE=smart ;;
@@ -249,7 +254,7 @@ export DXVK_STATE_CACHE_PATH="${DXVK_STATE_CACHE_PATH:-$HOME/.cache/dxvk}"
 if [ -x "$HOME/.local/bin/wine-prefix-router" ]; then
     export WINELOADER="$HOME/.local/bin/wine-prefix-router"
 fi
-for c in /opt/REAPER/reaper /usr/lib/REAPER/reaper /usr/local/bin/reaper /usr/bin/reaper; do
+for c in /usr/lib/REAPER/reaper /usr/bin/reaper /usr/local/bin/reaper /opt/REAPER/reaper; do
     [ -x "$c" ] || continue
     resolved="$(readlink -f "$c" 2>/dev/null || printf '%s' "$c")"
     [ "$resolved" = "$HOME/.local/bin/reaper" ] && continue
@@ -511,6 +516,7 @@ category_name() {
         native) echo "Native Instruments / Kontakt 8 (ni-wine)" ;;
         cradle) echo "Cradle Hub / GGD browser redirect" ;;
         optimize) echo "optimize plugin startup + REAPER list" ;;
+        desktop) echo "install/repair desktop launchers" ;;
         diagnose) echo "diagnose existing setup" ;;
         slatehelp) echo "Slate / JST / iLok Cloud help" ;;
         bsa) echo "Black Salt Audio plugin" ;;
@@ -552,8 +558,9 @@ What do you want to do?
   FIX / CHECK
   16) Diagnose my existing setup
   17) Optimize plugin load times + clean REAPER list
+  18) Repair desktop launchers (iLok, UA Connect, BSA Hub, Cradle)
 EOF
-    ask "Choice [1-17]:" choice
+    ask "Choice [1-18]:" choice
     case "$choice" in
         1) TYPE=studio ;;
         2) TYPE=ilok ;;
@@ -578,12 +585,13 @@ EOF
             exit 0 ;;
         16) TYPE=diagnose ;;
         17) TYPE=optimize ;;
+        18) TYPE=desktop ;;
         *) die "invalid choice" ;;
     esac
 fi
 
 case "$TYPE" in
-    studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
+    studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|desktop|bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
     *) die "unknown --type '$TYPE' (try --help)" ;;
 esac
 
@@ -650,30 +658,63 @@ case "$TYPE" in
         ;;
 esac
 
+case "$TYPE" in
+    studio|ilok)
+        if [ -z "$ILOK_ACCOUNT" ] && [ "$NO_ASK" -eq 0 ] && [ -t 0 ]; then
+            ask "iLok account ID for automatic cloud reopen (blank to skip):" ILOK_ACCOUNT
+        fi
+        ;;
+esac
+
 choose_target
 case "$TYPE" in
     studio|ilok|uad) PATCH=0; [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
-    native|cradle|diagnose|slatehelp|optimize|eloy|juce9) PATCH=0 ;;
+    native|cradle|diagnose|slatehelp|optimize|desktop|eloy|juce9) PATCH=0 ;;
 esac
 
 say "Setup plan"
 echo "  category:  $(category_name "$TYPE")"
 echo "  installer: ${INSTALLER:-<none>}"
 [ -n "$LICENSE_INSTALLER" ] && echo "  PACE:      $LICENSE_INSTALLER"
+install_wine_warmup() {
+    if [ ! -x "$TOOLS/install-wine-warmup.sh" ]; then
+        echo "WARNING: install-wine-warmup.sh not found" >&2
+        return 0
+    fi
+    if [ "$DRY" -eq 1 ]; then
+        if [ -n "$ILOK_ACCOUNT" ]; then
+            "$TOOLS/install-wine-warmup.sh" --dry-run --ilok-account "$ILOK_ACCOUNT"
+        else
+            "$TOOLS/install-wine-warmup.sh" --dry-run
+        fi
+    else
+        if [ -n "$ILOK_ACCOUNT" ]; then
+            "$TOOLS/install-wine-warmup.sh" --ilok-account "$ILOK_ACCOUNT" || true
+        else
+            "$TOOLS/install-wine-warmup.sh" || true
+        fi
+    fi
+}
+
+install_desktop_entries() {
+    if [ ! -x "$TOOLS/install-desktop-entries.sh" ]; then
+        echo "WARNING: install-desktop-entries.sh not found" >&2
+        return 0
+    fi
+    if [ "$DRY" -eq 1 ]; then
+        "$TOOLS/install-desktop-entries.sh" --dry-run
+    else
+        "$TOOLS/install-desktop-entries.sh" || true
+    fi
+}
+
 optimize_setup() {
     say "Optimizing Wine plugin startup"
     ensure_reaper_wrapper
     setup_daw_compat
 
-    if [ -x "$TOOLS/install-wine-warmup.sh" ]; then
-        if [ "$DRY" -eq 1 ]; then
-            "$TOOLS/install-wine-warmup.sh" --dry-run
-        else
-            "$TOOLS/install-wine-warmup.sh" || true
-        fi
-    else
-        echo "WARNING: install-wine-warmup.sh not found" >&2
-    fi
+    install_wine_warmup
+    install_desktop_entries
 
     if [ -x "$TOOLS/slim-wine-fonts.sh" ] && [ -d "$HOME/.wine-eloy/drive_c" ]; then
         if [ "$DRY" -eq 1 ]; then
@@ -726,7 +767,7 @@ case "$TYPE" in
     studio|ilok|uad) echo "  prefix:    ${PREFIX:-$SLATE_PREFIX} (patched Wine)" ;;
     native) echo "  prefix:    ${PREFIX:-$HOME/.wine-ni} (ni-wine)" ;;
     cradle) echo "  prefix:    ${PREFIX:-$HOME/.wine} (system Wine)" ;;
-    diagnose|slatehelp|optimize) echo "  prefix:    all known prefixes" ;;
+    diagnose|slatehelp|optimize|desktop) echo "  prefix:    all known prefixes" ;;
     *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
 esac
 echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
@@ -752,7 +793,7 @@ preflight_safety() {
     else
         target="${PREFIX:-$ELOY_PREFIX}"
         case "$TYPE" in
-            diagnose|slatehelp|optimize)
+            diagnose|slatehelp|optimize|desktop)
                 echo "  target:   all known prefixes (safe changes)"
                 return 0 ;;
         esac
@@ -819,7 +860,7 @@ fi
 preflight_safety
 check_base
 case "$TYPE" in
-    uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize) : ;;  # no winetricks step
+    uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize|desktop) : ;;  # no winetricks step
     *) if [ "$TARGET" = slate ]; then :; else ensure_current_winetricks; fi ;;
 esac
 ensure_tools
@@ -913,6 +954,8 @@ install_ilok() {
     if [ "$CLOUD_OPEN" -eq 1 ]; then
         open_ilok_cloud
     fi
+    install_wine_warmup
+    install_desktop_entries
 
     cat <<EOF
 
@@ -987,6 +1030,9 @@ install_uad() {
     else
         echo "  would start uad-watch-install.sh and UA Connect"
     fi
+
+    install_wine_warmup
+    install_desktop_entries
 
     cat <<EOF
 
@@ -1081,6 +1127,8 @@ install_cradle() {
     else
         echo "WARNING: install-cradle-handler.sh not found in $TOOLS" >&2
     fi
+    install_desktop_entries
+
     cat <<EOF
 
 Cradle / GGD:
@@ -1185,6 +1233,10 @@ EOF
         ;;
     optimize)
         optimize_setup
+        ;;
+    desktop)
+        ensure_reaper_wrapper
+        install_desktop_entries
         ;;
     smart|eventide)
         ensure_slate_prefix

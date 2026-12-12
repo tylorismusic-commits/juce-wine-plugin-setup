@@ -52,7 +52,7 @@ Nice=10
 IOSchedulingClass=idle
 
 [Install]
-WantedBy=graphical-session.target
+WantedBy=default.target
 EOF
 
 if command -v systemctl >/dev/null 2>&1; then
