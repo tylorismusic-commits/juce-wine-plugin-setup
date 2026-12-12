@@ -35,7 +35,7 @@ start_server() {
     ws="${w%/*}/wineserver"
     [ -x "$ws" ] || ws="wineserver"
     echo "server: $pfx ($w)"
-    env WINEPREFIX="$pfx" WINEDEBUG=-all "$ws" -p 2>/dev/null || true
+    env WINEPREFIX="$pfx" WINEDEBUG=-all "$ws" -p 2>/dev/null 9>&- || true
 }
 
 start_pace() {
@@ -44,6 +44,27 @@ start_pace() {
     w="$(wine_bin "$pfx")"
     echo "PACE:   $pfx"
     env WINEPREFIX="$pfx" WINEDEBUG=-all "$w" sc start PaceLicenseDServices >/dev/null 2>&1 || true
+}
+
+# Reopen the iLok Cloud session at login. The account password is saved by
+# iLok License Manager / iloktool after the first successful open.
+ILOK_ACCOUNT="${ILOK_CLOUD_ACCOUNT:-}"
+if [ -z "$ILOK_ACCOUNT" ] && [ -f "$HOME/.config/wine-plugin-setup/ilok-cloud-account" ]; then
+    ILOK_ACCOUNT="$(sed -n '1p' "$HOME/.config/wine-plugin-setup/ilok-cloud-account" | tr -d '[:space:]')"
+fi
+
+start_ilok_cloud() {
+    pfx="$1"
+    [ -n "$ILOK_ACCOUNT" ] || return 0
+    tool="$pfx/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe"
+    [ -f "$tool" ] || return 0
+    w="$(wine_bin "$pfx")"
+    status="$(env WINEPREFIX="$pfx" WINEDEBUG=-all "$w" "$tool" cloud --status 2>/dev/null | tail -n1)"
+    case "$status" in
+        *Open*) return 0 ;;
+    esac
+    echo "iLok Cloud: opening for $ILOK_ACCOUNT in $pfx"
+    env WINEPREFIX="$pfx" WINEDEBUG=-all "$w" "$tool" cloud --open --account "$ILOK_ACCOUNT" >/dev/null 2>&1 ||         echo "iLok Cloud: open failed (sign in once with iLok License Manager)"
 }
 
 start_ua_helper() {
@@ -56,7 +77,7 @@ start_ua_helper() {
     echo "UA helper: $pfx"
     setsid env WINEPREFIX="$pfx" WINEDEBUG=-all "$PATCHED/bin/wine" \
         "C:\\Program Files\\Universal Audio\\UAHelperService\\uahelperservice.exe" \
-        >/dev/null 2>&1 </dev/null &
+        >/dev/null 2>&1 </dev/null 9>&- &
 }
 
 # Read files into the page cache at low priority. This is what makes the first
@@ -64,14 +85,15 @@ start_ua_helper() {
 preload() {
     [ -e "$1" ] || return 0
     if command -v ionice >/dev/null 2>&1; then
-        nice -n 19 ionice -c3 find "$1" -type f -exec cat {} + >/dev/null 2>&1 &
+        nice -n 19 ionice -c3 find "$1" -type f -exec cat {} + >/dev/null 2>&1 9>&- &
     else
-        nice -n 19 find "$1" -type f -exec cat {} + >/dev/null 2>&1 &
+        nice -n 19 find "$1" -type f -exec cat {} + >/dev/null 2>&1 9>&- &
     fi
 }
 
 start_server "$HOME/.wine-slate"
 start_pace "$HOME/.wine-slate"
+start_ilok_cloud "$HOME/.wine-slate"
 start_ua_helper "$HOME/.wine-slate"
 
 start_server "$HOME/.wine"

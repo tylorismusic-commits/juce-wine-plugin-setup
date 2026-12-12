@@ -15,6 +15,30 @@ That Wine build lives in its own prefix, `~/.wine-slate`.
 Keep Slate/JST, Eiosis, Eventide and UAD in `~/.wine-slate`. Only one iLok
 Cloud session can be open per machine.
 
+## Slate suddenly lost its license
+
+Check iLok Cloud first:
+
+```bash
+WINEPREFIX="$HOME/.wine-slate" \
+  "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" \
+  "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe" cloud --status
+```
+
+If it says `Closed`, reopen it:
+
+```bash
+WINEPREFIX="$HOME/.wine-slate" \
+  "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" \
+  "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe" \
+  cloud --open --account YOUR_ILOK_ID
+```
+
+Restarting the prefix closes the cloud session. `install-wine-warmup.sh
+--ilok-account YOUR_ILOK_ID` makes the login warm-up reopen it automatically.
+Then reload the Slate plugin; an already-failed instance may stay in its
+unlicensed state until reopened.
+
 ## Prefix layout and iLok Cloud
 
 iLok Cloud allows **one open cloud session per machine**. The prefix that opens

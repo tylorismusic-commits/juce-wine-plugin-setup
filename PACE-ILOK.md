@@ -174,6 +174,14 @@ WINEPREFIX="$HOME/.wine" wine \
   grep -iE 'slate|howard|benson|jst'
 ```
 
+`cloud --status` must say `Open` before the plugin is loaded. Restarting the
+prefix closes the session, so reopen it after any `wineserver -k` or prefix
+restart. `wine-plugin-warmup.sh` can do this at login after you save the account:
+
+```bash
+./install-wine-warmup.sh --ilok-account YOUR_ILOK_ID
+```
+
 `cloud --status` must say `Open` before the plugin is loaded. The iLok License
 Manager GUI does the same thing (Cloud tab / Open Cloud Session). A closed
 session plus a cloud license is the most common cause of a Slate/JST hang.

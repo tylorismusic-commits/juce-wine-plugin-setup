@@ -8,20 +8,35 @@ BIN="$HOME/.local/bin/wine-plugin-warmup.sh"
 UNIT_DIR="$HOME/.config/systemd/user"
 UNIT="$UNIT_DIR/wine-plugin-warmup.service"
 DRY=0
-
-if [ "${1:-}" = "--dry-run" ]; then DRY=1; fi
+ILOK_ACCOUNT=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY=1 ;;
+        --ilok-account) ILOK_ACCOUNT="${2:?--ilok-account needs a value}"; shift ;;
+        -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
 
 [ -f "$SRC" ] || { echo "Missing $SRC" >&2; exit 1; }
 
 if [ "$DRY" -eq 1 ]; then
     echo "would install $BIN"
     echo "would write $UNIT and enable it"
+    [ -n "$ILOK_ACCOUNT" ] && echo "would save iLok account: $ILOK_ACCOUNT"
     exit 0
 fi
 
 mkdir -p "$HOME/.local/bin" "$UNIT_DIR"
 cp -a "$SRC" "$BIN"
 chmod +x "$BIN"
+
+if [ -n "$ILOK_ACCOUNT" ]; then
+    mkdir -p "$HOME/.config/wine-plugin-setup"
+    printf '%s\n' "$ILOK_ACCOUNT" > "$HOME/.config/wine-plugin-setup/ilok-cloud-account"
+    echo "Saved iLok account for automatic cloud open: $ILOK_ACCOUNT"
+fi
 
 cat > "$UNIT" <<'EOF'
 [Unit]

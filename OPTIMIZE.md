@@ -29,6 +29,25 @@ Log:
 tail -30 ~/.local/state/wine-plugin-warmup.log
 ```
 
+### iLok Cloud after a reboot
+
+Restarting a Wine prefix closes the iLok Cloud session. Slate/JST then scan but
+never see their licenses. The warm-up can reopen it at login using the password
+iLok saved after the first successful open:
+
+```bash
+./install-wine-warmup.sh --ilok-account YOUR_ILOK_ID
+```
+
+This writes `~/.config/wine-plugin-setup/ilok-cloud-account`. The warm-up runs
+`iloktool cloud --open --account <id>` only when `cloud --status` says `Closed`.
+
+To do it manually:
+
+```bash
+WINEPREFIX="$HOME/.wine-slate"   "$HOME/.local/share/wine-d2d1-dcomp/bin/wine"   "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe"   cloud --open --account YOUR_ILOK_ID
+```
+
 ## 2. One Wine host per plugin
 
 yabridge normally starts a separate Wine host for every plugin instance. UAD,
