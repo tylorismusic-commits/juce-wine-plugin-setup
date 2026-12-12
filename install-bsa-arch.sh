@@ -98,6 +98,14 @@ echo "==> Installing launchers"
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
 cp -a "$BUNDLE_DIR/run-bsa-hub.sh" "$HOME/.local/bin/run-bsa-hub.sh"
 cp -a "$BUNDLE_DIR/wine-prefix-router" "$HOME/.local/bin/wine-prefix-router"
+
+# Keep the installer-patcher tools available after the bundle is deleted.
+TOOLS="$HOME/.local/share/bsa-tools"
+mkdir -p "$TOOLS"
+for f in bsa-auto-install.sh patch-juce-software.py BSA-INSTALLERS.md; do
+    [ -f "$BUNDLE_DIR/$f" ] && cp -a "$BUNDLE_DIR/$f" "$TOOLS/"
+done
+chmod +x "$TOOLS/bsa-auto-install.sh" 2>/dev/null || true
 [ -f "$BUNDLE_DIR/bsa-sync.sh" ] && cp -a "$BUNDLE_DIR/bsa-sync.sh" "$HOME/.local/bin/bsa-sync"
 chmod +x "$HOME/.local/bin/run-bsa-hub.sh" "$HOME/.local/bin/wine-prefix-router"
 [ -f "$HOME/.local/bin/bsa-sync" ] && chmod +x "$HOME/.local/bin/bsa-sync"
@@ -195,6 +203,11 @@ echo "3. After installing, create the yabridge links:  yabridgectl sync"
 echo "4. Launch REAPER from the desktop menu (or $HOME/.local/bin/reaper)."
 echo
 echo "The Hub and installs run in $PREFIX under the patched Wine."
+echo
+echo "If a product installer fails with -1073741819, see:"
+echo "  $HOME/.local/share/bsa-tools/BSA-INSTALLERS.md"
+echo "and run:"
+echo "  $HOME/.local/share/bsa-tools/bsa-auto-install.sh"
 echo
 echo "Note: the verified Arch setup used wine-staging 11.23, yabridge 5.1.1-57"
 echo "(yabridgectl-git) and DXVK 2.7.1 for the non-BSA prefix. See ARCH.md."

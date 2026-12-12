@@ -12,7 +12,8 @@ if [ ! -x "$HUB" ]; then
 fi
 if [ -z "${HUB:-}" ] || [ ! -x "$HUB" ]; then
     echo "Unpacked Hub not found in $PREFIX." >&2
-    echo "Run ./build-hub-unpacked.sh or use the portable bundle installer." >&2
+    echo "Build it with ./build-hub-unpacked.sh (see HUB.md)," >&2
+    echo "or use install-bsa-fedora.sh / install-bsa-arch.sh (see FEDORA.md or ARCH.md)." >&2
     exit 1
 fi
 

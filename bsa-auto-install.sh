@@ -11,12 +11,25 @@
 # detects and activates the product.
 set -eu
 
+case "${1:-}" in
+    -h|--help)
+        echo "Usage: $0"
+        echo "Runs a watcher, then patch+install the next Hub download."
+        echo "See BSA-INSTALLERS.md for details."
+        exit 0 ;;
+esac
+
 PREFIX="${BSA_PREFIX:-$HOME/.wine-bsa}"
 WINE="$HOME/.local/share/wine-d2d1-dcomp/bin/wine"
 WINEPATH="$HOME/.local/share/wine-d2d1-dcomp/bin/winepath"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PATCHER="$SCRIPT_DIR/patch-juce-software.py"
 [ -f "$PATCHER" ] || PATCHER="$HOME/patch-juce-software.py"
+[ -f "$PATCHER" ] || {
+    echo "patch-juce-software.py not found next to this script." >&2
+    echo "Put both files in the same folder. See BSA-INSTALLERS.md." >&2
+    exit 1
+}
 OUT="$HOME/BSA-installers"
 
 WUSER="$(find "$PREFIX/drive_c/users" -maxdepth 1 -mindepth 1 -type d -printf '%f\n' 2>/dev/null | grep -vxE 'Public|Default' | head -n1)"
@@ -52,6 +65,7 @@ while :; do
     if ! python3 "$PATCHER" "$OUT/$base.patched" --apply; then
         echo "This installer does not look like JUCE 8.0.x; not patched."
         echo "Original saved at: $OUT/$base"
+        echo "See BSA-INSTALLERS.md for other options."
         exit 1
     fi
 

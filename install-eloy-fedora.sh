@@ -11,13 +11,15 @@ set -eu
 PREFIX="${ELOY_PREFIX:-$HOME/.wine-eloy}"
 NO_DEPS=0
 FORCE=0
+MSI=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --no-deps) NO_DEPS=1 ;;
         --force) FORCE=1 ;;
+        --msi) MSI="${2:?--msi needs a path}"; shift ;;
         -h|--help)
-            echo "Usage: $0 [--no-deps] [--force]"
+            echo "Usage: $0 [--no-deps] [--force] [--msi /path/to/Eloy.msi]"
             exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
@@ -56,7 +58,12 @@ fi
 WINEPREFIX="$PREFIX" wineserver -k 2>/dev/null || true
 
 echo "==> Installing DXVK 2.7.1 + VC runtime"
-WINEPREFIX="$PREFIX" winetricks -q dxvk2071 vcrun2022
+if ! WINEPREFIX="$PREFIX" winetricks -q dxvk2071 vcrun2022; then
+    echo "DXVK/VC runtime install failed." >&2
+    echo "See ELOY.md (Troubleshooting) and retry:" >&2
+    echo "  WINEPREFIX=\"$PREFIX\" winetricks -q dxvk2071" >&2
+    exit 1
+fi
 
 echo "==> Installing Wine browser redirect"
 HANDLER="$HOME/.local/share/juce-wine-tools/open-url"
@@ -82,6 +89,17 @@ WINEPREFIX="$PREFIX" WINEDEBUG=-all wine reg add \
     "HKCU\\Software\\Wine\\WineBrowser" /v Browsers /t REG_SZ \
     /d "/bin/sh $HANDLER" /f >/dev/null
 
+if [ -n "$MSI" ]; then
+    [ -f "$MSI" ] || { echo "MSI not found: $MSI" >&2; exit 1; }
+    MSI_WIN="$(WINEPREFIX="$PREFIX" WINEDEBUG=-all winepath -w "$MSI")"
+    echo "==> Installing Eloy from $MSI"
+    if ! WINEPREFIX="$PREFIX" DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True" \
+        WINEDEBUG=-all wine msiexec /i "$MSI_WIN"; then
+        echo "MSI install failed. See ELOY.md for troubleshooting." >&2
+        exit 1
+    fi
+fi
+
 if command -v yabridgectl >/dev/null 2>&1; then
     [ -x "$HOME/.local/share/yabridge/yabridgectl" ] && \
         yabridgectl set --path="$HOME/.local/share/yabridge" >/dev/null 2>&1 || true
@@ -90,16 +108,28 @@ if command -v yabridgectl >/dev/null 2>&1; then
     timeout 120 yabridgectl sync || true
 fi
 
+CONTENT="$PREFIX/drive_c/users/Public/Documents/Bogren/Eloy Drums"
 echo
 echo "Prefix ready: $PREFIX"
+if [ -d "$CONTENT" ]; then
+    echo "Eloy content found: $CONTENT"
+else
+    echo "Eloy content not found yet:"
+    echo "  $CONTENT"
+    echo "Download the CasaGrande kit through the Eloy installer/plugin, or copy"
+    echo "an existing content folder to that path."
+fi
 echo
-echo "Now run the Eloy Drums installer from your Bogren account:"
-echo
-echo "  WINEPREFIX=\"$PREFIX\" \\"
-echo "  DXVK_CONFIG=\"dxgi.enableDummyCompositionSwapchain = True\" \\"
-echo "  wine /path/to/EloyDrumsInstaller.exe"
-echo
-echo "Then let it download the CasaGrande content, run 'yabridgectl sync',"
-echo "and launch REAPER with ~/.local/bin/reaper."
+if [ -z "$MSI" ]; then
+    echo "Install Eloy from your Bogren account with:"
+    echo
+    echo "  WINEPREFIX=\"$PREFIX\" \\"
+    echo "  DXVK_CONFIG=\"dxgi.enableDummyCompositionSwapchain = True\" \\"
+    echo "  wine /path/to/EloyDrumsInstaller.exe"
+    echo
+fi
+echo "Then run: yabridgectl sync"
+echo "Launch REAPER with: ~/.local/bin/reaper"
 echo
 echo "Do NOT apply patch-juce-software.py to Eloy; it is JUCE 9."
+echo "See ELOY.md if the GUI is blank, content is missing, or licensing fails."

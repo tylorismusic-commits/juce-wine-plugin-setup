@@ -66,7 +66,7 @@ fi
 
 ICON="$HOME/.local/share/icons/hicolor/256x256/apps/black-salt-audio-hub.png"
 if [ ! -f "$ICON" ]; then
-    ICON="$HOME/.wine-bsa/drive_c/users/tylor/AppData/Local/Programs/Black Salt Audio Hub/icon.ico"
+    ICON="$(find "$HUB_DIR" -maxdepth 1 -name icon.ico 2>/dev/null | head -n1)"
 fi
 if [ -f "$ICON" ]; then
     cp -a "$ICON" "$TMP/black-salt-audio-hub.png"

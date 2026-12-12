@@ -1,91 +1,108 @@
-# Eloy Drums on Wine
+# Eloy Drums on Linux/Wine
 
-Eloy Drums is **JUCE 9**, not JUCE 8. It does **not** need
-`patch-juce-software.py` and it does **not** need the d2d1/dcomp-patched Wine.
-It runs on system Wine with DXVK 2.7.1.
+Eloy Drums is **JUCE 9**. It does **not** need the JUCE software-renderer patch
+and does **not** need the BSA d2d1/dcomp-patched Wine. It runs on system Wine
+with **DXVK 2.7.1**.
 
-The BSA bundle deliberately does **not** include Eloy: its installer, license,
-and ~2.5 GB CasaGrande content are separate and proprietary.
+It is not included in the BSA portable bundle: the Eloy installer, content
+library, and license come from Bogren Digital and are not redistributed here.
 
-## Prefix layout
+## What you need
 
-| Prefix | Wine | Contents |
-| --- | --- | --- |
-| `~/.wine-eloy` | system Wine (11.23) | Eloy Drums + content |
-| `~/.wine-bsa` | patched Wine | BSA Hub/plugins |
-
-`wine-prefix-router` sends `.wine-bsa` to patched Wine and everything else,
-including `.wine-eloy`, to system Wine.
+- A Linux machine with Wine 11.x and working OpenGL/Vulkan
+- yabridge + `yabridgectl`
+- The **Eloy Drums Windows installer/MSI** from your Bogren Digital account
+- The **CasaGrande content** (about 2.5 GB)
+- Your Eloy license/account
 
 ## Fedora: prepare the prefix
 
-Get the script from GitHub:
+Clone the repo, or put `install-eloy-fedora.sh` somewhere convenient.
 
 ```bash
 git clone https://github.com/tylorismusic-commits/juce-wine-plugin-setup.git
 cd juce-wine-plugin-setup
 ```
 
-or download just the helper:
+Run the helper with the MSI path:
 
 ```bash
-curl -O https://raw.githubusercontent.com/tylorismusic-commits/juce-wine-plugin-setup/main/install-eloy-fedora.sh
 chmod +x install-eloy-fedora.sh
+./install-eloy-fedora.sh --msi "/path/to/Eloy Drums 1.2.1 Windows.msi"
 ```
 
-Then:
+Without `--msi` it prepares the prefix and prints the install command.
 
-```bash
-./install-eloy-fedora.sh
-```
+The script:
 
-It will:
-
-- install `winetricks`, `cabextract`, `p7zip` if needed
-- create `~/.wine-eloy` with system Wine
-- install **DXVK 2.7.1** and `vcrun2022`
-- set up the browser redirect
-- register the prefix with yabridgectl and sync
+- installs `wine`, `winetricks`, `cabextract`, `p7zip` if missing
+- creates `~/.wine-eloy`
+- installs **DXVK 2.7.1** and the VC++ runtime
+- installs the Wine browser redirect
+- runs the MSI (when `--msi` is used)
+- registers the VST3 directory with yabridgectl
 
 Options:
 
 ```text
---no-deps    skip dnf package installation
---force      run on a non-Fedora distro
+--msi PATH    run the Eloy MSI after preparing the prefix
+--no-deps     skip dnf package installation
+--force       run on a non-Fedora distribution
 ```
 
-## Install Eloy
+## Manual MSI install
 
-1. Download the **Eloy Drums Windows installer** and your content from your
-   Bogren Digital account.
-2. Run it in the Eloy prefix:
+If you did not pass `--msi`:
 
 ```bash
 WINEPREFIX="$HOME/.wine-eloy" \
 DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True" \
-wine /path/to/EloyDrumsInstaller.exe
+wine msiexec /i "/path/to/Eloy Drums 1.2.1 Windows.msi"
 ```
 
-For an MSI:
+For an EXE installer, use `wine "/path/to/Installer.exe"`.
 
-```bash
-WINEPREFIX="$HOME/.wine-eloy" wine msiexec /i /path/to/EloyDrums.msi
+## Content library
+
+Eloy expects the CasaGrande content at:
+
+```text
+~/.wine-eloy/drive_c/users/Public/Documents/Bogren/Eloy Drums
 ```
 
-3. If the installer or plugin downloads the CasaGrande content, let it finish.
-   The prefix ends up around 4–5 GB.
-4. Register the VST3:
+It is about **2.5 GB** (`Kits/`, `Grooves/`, etc.).
+
+Two ways to get it:
+
+1. Let the Eloy installer/plugin download the content on the target machine.
+2. Copy an existing `Bogren/Eloy Drums` content folder from another install to
+   the same path.
+
+Do not copy a license file blindly; activate Eloy on the new machine with your
+Bogren account. Licenses can be machine-bound.
+
+## Register with yabridge
 
 ```bash
 yabridgectl add "$HOME/.wine-eloy/drive_c/Program Files/Common Files/VST3"
 yabridgectl sync
 ```
 
-5. Launch REAPER through the wrapper (it sets `DXVK_CONFIG` and the
-   `WINELOADER` router):
+## Launch REAPER
+
+Use the wrapper so DXVK and the prefix router are active:
 
 ```bash
 ~/.local/bin/reaper
+```
+
+If the wrapper does not exist, see [ARCH.md](ARCH.md) or [FEDORA.md](FEDORA.md),
+or run REAPER with:
+
+```bash
+WINEPREFIX="$HOME/.wine-eloy" \
+DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True" \
+reaper
 ```
 
 ## Verify
@@ -95,36 +112,36 @@ readlink ~/.vst3/yabridge/Bogren/Eloy\ Drums.vst3/Contents/x86_64-win/Eloy\ Drum
 # must point into ~/.wine-eloy
 ```
 
-In the yabridge log, Eloy should show:
+In the yabridge log, Eloy should report the system Wine version (for example
+`11.23`), not the patched BSA Wine (`11.0-1428…`).
 
-```text
-wine prefix:  '/home/.../.wine-eloy'
-wine version: '11.23 ...'
-```
+## Troubleshooting
 
-If the GUI is white/blank:
-
-- Make sure `DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"` is set
-  in the DAW environment; `~/.local/bin/reaper` does this.
-- Check DXVK 2.7.1 is installed:
-  `WINEPREFIX=~/.wine-eloy winetricks list-installed | grep dxvk`
-- Do **not** apply the JUCE software patch; Eloy is JUCE 9 and does not need it.
+- **Blank/white GUI** — confirm `DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain
+  = True"` is in the DAW environment. `~/.local/bin/reaper` sets it.
+- **DXVK missing** — check:
+  ```bash
+  WINEPREFIX=~/.wine-eloy winetricks list-installed | grep -i dxvk
+  ```
+  Reinstall with:
+  ```bash
+  WINEPREFIX=~/.wine-eloy winetricks -q dxvk2071
+  ```
+- **Content not found** — confirm the `Public/Documents/Bogren/Eloy Drums`
+  folder contains `Kits/` and `Grooves/`.
+- **License error** — sign in/activate through the Eloy UI or your Bogren
+  account; do not copy another machine's license blindly.
+- **Plugin missing in REAPER** — run `yabridgectl sync`, then rescan/restart.
+- **Do not** apply `patch-juce-software.py` to Eloy; it is JUCE 9 and does not
+  need it.
 
 ## Arch
 
-On this machine Eloy is already installed in `~/.wine-eloy`. The same steps
-apply; `setup-juce-wine-plugins.sh` can prepare the prefix:
+The same steps apply. The generic prefix helper can create the Eloy prefix:
 
 ```bash
-./setup-juce-wine-plugins.sh --prefix ~/.wine-eloy --create --reaper
+./setup-juce-wine-plugins.sh --prefix "$HOME/.wine-eloy" --create --reaper
+WINEPREFIX="$HOME/.wine-eloy" winetricks -q dxvk2071
 ```
 
-Then run the Eloy installer and download the content.
-
-## Notes
-
-- Eloy's license may be machine-bound. Activate it on the new machine rather
-  than copying `AppData/Roaming/Bogren`.
-- The CasaGrande content is not in this repo or the portable bundle.
-- BSA and Eloy can be used together: the prefixes are separate and the router
-  selects the right Wine per plugin.
+Then install the MSI and content as above.
