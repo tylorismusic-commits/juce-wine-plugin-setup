@@ -32,6 +32,7 @@ It also contains the tested fixes for:
 | Do I need the REAPER wrapper? | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** (environment variables) |
 | Setting up Eloy Drums | **[ELOY.md](ELOY.md)** |
 | Wine tray icon floats instead of using the bar | **[TRAY.md](TRAY.md)** |
+| Use **Ardour, Mixbus, Bitwig, Carla, or Waveform** | **[HOSTS.md](HOSTS.md)** |
 | See what a working setup looks like | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** |
 
 ## Screenshots
@@ -83,6 +84,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[ELOY.md](ELOY.md)** | Eloy Drums prefix, DXVK, installer, content, license |
 | **[INSTALLERS.md](INSTALLERS.md)** | Running ordinary Windows plugin installers |
 | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | Plain-English explanation of DXVK, D2D, focus and the software patch |
+| **[HOSTS.md](HOSTS.md)** | Using the plugins in Ardour/Bitwig/Carla/Mixbus and the required environment |
 | **[TRAY.md](TRAY.md)** | XEmbed → StatusNotifierItem bridge for Wine tray icons |
 | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** | Screenshot gallery with captions |
 
@@ -190,6 +192,7 @@ command output and the `wine version` line when asking for help.
 ├── ELOY.md                   ← Eloy Drums
 ├── INSTALLERS.md             ← ordinary Windows installers
 ├── HOW-IT-WORKS.md           ← technical explanation
+├── HOSTS.md                  ← Ardour/Bitwig/Carla/Mixbus
 ├── TRAY.md                   ← tray bridge
 ├── docs/
 │   ├── SCREENSHOTS.md
