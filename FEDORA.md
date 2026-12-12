@@ -37,10 +37,10 @@ On the machine that built the bundle (requires `gh`):
 ```bash
 gh repo create bsa-wine-bundle --private --description "BSA Wine bundle (private)"
 sha256sum juce-wine-bundle.tar.zst > juce-wine-bundle.tar.zst.sha256
-gh release create v4 \
+gh release create v5 \
   juce-wine-bundle.tar.zst juce-wine-bundle.tar.zst.sha256 \
   -R tylorismusic-commits/bsa-wine-bundle \
-  -t "BSA Wine bundle v4" \
+  -t "BSA Wine bundle v5" \
   -n "Private bundle for Fedora 44/45"
 ```
 
@@ -50,7 +50,7 @@ On Fedora:
 sudo dnf install -y gh
 gh auth login
 mkdir -p ~/juce-wine-bundle && cd ~/juce-wine-bundle
-gh release download v4 -R tylorismusic-commits/bsa-wine-bundle \
+gh release download v5 -R tylorismusic-commits/bsa-wine-bundle \
   -p 'juce-wine-bundle.tar.zst*'
 sha256sum -c juce-wine-bundle.tar.zst.sha256
 tar -xf juce-wine-bundle.tar.zst -C .
