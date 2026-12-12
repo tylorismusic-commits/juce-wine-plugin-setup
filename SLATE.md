@@ -50,41 +50,59 @@ https://app.completeaccess.audio/installers/direct-download?deployableId=ID&plat
    ```
 4. Reopen the DAW and rescan VST3.
 
-## Known-good builds (December 2026)
+## Working status (December 2026)
 
-| Plugin | Build |
-| --- | --- |
-| Infinity EQ 2 | `2.0.13.0-060e455b84` |
-| Infinity Horizon | `1.0.4.0-060e455b84` |
-| Infinity Bass | `1.1.2.0-060e455b84` |
-| Virtual Mix Rack | `2026.09.21-54f1a30bf4` |
-| Kilohearts Bundle | `2.4.5` |
+| Plugin | Build | Status |
+| --- | --- | --- |
+| Infinity EQ 2 | `2.0.13.0-060e455b84` | **works** with `UseCpuRendering=1` |
+| Infinity Horizon | `1.0.4.0-060e455b84` | still crashes on Direct2D |
+| Virtual Mix Rack | 2025 build tested | loads (1,054 messages); update recommended |
+| Kilohearts Bundle | `2.4.5` | installed; not separately tested |
 
-`Inf EQ.vst3` is still the installed filename for Infinity EQ 2; DAWs may show
-either name.
+## Infinity EQ 2: force CPU rendering
 
-## What was broken
-
-The March 2025 Infinity EQ and the older Infinity Horizon builds crash at load:
+Infinity EQ 2 is JUCE + Direct2D. On system Wine it hits:
 
 ```text
-fixme:unwind:eval_expression unhandled opcode ...
+EXCEPTION_ACCESS_VIOLATION addr=... (Inf EQ.vst3+...)
 err:virtual:virtual_setup_exception stack overflow ...
 ```
 
-The current builds still print the `unwind` lines but survive them. A successful
-load is easy to confirm with yabridge debug output:
+The plugin exposes a settings switch for this. Set it with:
 
 ```bash
-YABRIDGE_DEBUG_LEVEL=1 carla-single vst3 \
-  "$HOME/.vst3/yabridge/Slate Digital/Inf EQ.vst3"
+./slate-cpu-render.sh
 ```
 
-The new Infinity EQ exchanged **1,272** host/plugin messages and Horizon **131**
-in testing. The old builds exchanged **0** before the stack overflow.
+or manually in:
 
-Virtual Mix Rack's April 2025 build also loaded (1,054 messages), but update it
-to the 2026 build when convenient. Kilohearts was not installed during testing.
+```text
+~/.wine/drive_c/ProgramData/Slate Digital/Inf EQ/settings.xml
+```
+
+```xml
+<entry id="UseCpuRendering" type="uint32" value="1"/>
+```
+
+Then reopen the DAW and reload the plugin. Verified result: **1,274**
+host/plugin messages and no access violation.
+
+The settings file is created the first time the plugin runs. If the
+`UseCpuRendering` entry is missing, load the plugin once so it writes settings,
+then run the script again.
+
+This is the same idea as the JUCE software-renderer patch used for BSA, but
+Slate's protected binary hides the JUCE renderer table, so the settings switch
+is the reliable route.
+
+## What was broken
+
+- The 2025 Infinity EQ/Horizon builds crashed at load.
+- The 2026 Infinity EQ still crashed until CPU rendering was enabled.
+- **Infinity Horizon 1.0.4.0 does not expose `UseCpuRendering`.** Adding the key
+  manually did not help; it still produces the `stack overflow`. It needs a
+  different Wine build (the patched D2D Wine in an isolated prefix) or Windows.
+- Virtual Mix Rack's 2025 build loaded successfully (1,054 messages).
 
 ## REAPER keeps a stale scan entry
 
