@@ -7,6 +7,19 @@ Ardour, Mixbus, Bitwig, Carla, and Waveform.
 The catch is the environment. The `~/.local/bin/reaper` wrapper only applies to
 REAPER; another DAW needs the same variables in its process environment.
 
+## Automated setup
+
+Run:
+
+```bash
+./setup-daw-compat.sh
+```
+
+It writes `~/.config/environment.d/90-juce-wine.conf`, applies the environment
+to the user manager, and creates launchers for detected Ardour, Carla, Bitwig,
+Mixbus, and Waveform installs. The wizard runs this automatically for BSA and
+other categories.
+
 ## Required environment
 
 ```text

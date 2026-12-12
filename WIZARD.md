@@ -53,6 +53,7 @@ It also:
 - creates the prefix if needed
 - sets the Wine browser redirect
 - writes `~/.local/bin/reaper` with the right environment
+- configures other DAWs via `setup-daw-compat.sh` (session env + launchers)
 - registers the VST3 directory and runs `yabridgectl sync`
 
 ## Examples

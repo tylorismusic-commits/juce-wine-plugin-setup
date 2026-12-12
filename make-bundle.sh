@@ -41,7 +41,8 @@ rm -f "$TMP/hub/Black Salt Audio Hub (Wine)/"*.pdb
 echo "==> Copying scripts"
 for f in install-bsa-fedora.sh install-bsa-arch.sh install-browser-handler.sh \
          install-wine-d2d.sh wine-prefix-router run-bsa-hub.sh bsa-sync.sh \
-         bsa-auto-install.sh patch-juce-software.py BSA-INSTALLERS.md \
+         bsa-auto-install.sh setup-daw-compat.sh patch-juce-software.py \
+         BSA-INSTALLERS.md \
          juce-wine-setup.sh WIZARD.md \
          wine-sni-bridge.service WINE-D2D.md HUB.md TRAY.md ARCH.md ELOY.md \
          install-eloy-fedora.sh \

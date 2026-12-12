@@ -228,6 +228,16 @@ EOF
     chmod +x "$HOME/.local/bin/reaper"
 }
 
+setup_daw_compat() {
+    [ -x "$TOOLS/setup-daw-compat.sh" ] || return 0
+    say "Configuring DAW compatibility"
+    if [ "$DRY" -eq 1 ]; then
+        "$TOOLS/setup-daw-compat.sh" --dry-run --quiet || true
+    else
+        "$TOOLS/setup-daw-compat.sh" --quiet || true
+    fi
+}
+
 setup_eloy_prefix() {
     ELOY_PREFIX="${PREFIX:-$ELOY_PREFIX}"
     if [ ! -d "$ELOY_PREFIX/drive_c" ]; then
@@ -245,6 +255,7 @@ setup_eloy_prefix() {
     fi
     ensure_router
     ensure_reaper_wrapper
+    setup_daw_compat
 }
 
 setup_bsa_prefix() {
@@ -267,6 +278,7 @@ setup_bsa_prefix() {
         PREFIX="$BSA_PREFIX" "$TOOLS/install-browser-handler.sh" >/dev/null 2>&1 || true
     fi
     ensure_reaper_wrapper
+    setup_daw_compat
 }
 
 # ---------------------------------------------------------------- installer

@@ -173,6 +173,11 @@ if [ "$TRAY" -eq 1 ]; then
     systemctl --user enable --now wine-sni-bridge.service || true
 fi
 
+if [ -x "$BUNDLE_DIR/setup-daw-compat.sh" ]; then
+    echo "==> Configuring other DAW launchers"
+    "$BUNDLE_DIR/setup-daw-compat.sh" --quiet || true
+fi
+
 echo "==> Registering the VST3 directory with yabridgectl"
 if command -v yabridgectl >/dev/null 2>&1; then
     if [ -x "$HOME/.local/share/yabridge/yabridgectl" ]; then
