@@ -29,6 +29,7 @@ It also contains the tested fixes for:
 | BSA installer exits with `-1073741819` | **[BSA-INSTALLERS.md](BSA-INSTALLERS.md)** |
 | BSA Hub is a white box or cannot install | **[HUB.md](HUB.md)** |
 | A generic JUCE plugin is white/blank or loses clicks | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** |
+| Do I need the REAPER wrapper? | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** (environment variables) |
 | Setting up Eloy Drums | **[ELOY.md](ELOY.md)** |
 | Wine tray icon floats instead of using the bar | **[TRAY.md](TRAY.md)** |
 | See what a working setup looks like | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** |

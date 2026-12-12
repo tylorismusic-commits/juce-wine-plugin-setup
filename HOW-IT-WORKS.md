@@ -36,7 +36,47 @@ DXVK must be told to do this:
 dxgi.enableDummyCompositionSwapchain = True
 ```
 
-### Why an environment variable, not `dxvk.conf`
+### Why an environment variable, not `dxvk.conf`### The REAPER wrapper is only environment variables
+
+`~/.local/bin/reaper` does not patch REAPER. It sets:
+
+```text
+DXVK_CONFIG=dxgi.enableDummyCompositionSwapchain = True
+WINELOADER=~/.local/bin/wine-prefix-router
+```
+
+and then starts the real REAPER binary.
+
+- **AudioLoom/Eventide/Drumforge/Eloy** use system Wine, so they only need
+  `DXVK_CONFIG`. If that variable is already in the desktop session, launching
+  REAPER directly works.
+- **BSA plugins** also need `WINELOADER` so yabridge starts their host with the
+  patched Wine. Without it, BSA plugins use system Wine and crash.
+- **Hub/installers** do not use the REAPER wrapper; they have their own
+  launchers/prefixes.
+
+To make direct REAPER launches work without the wrapper, put both variables in
+the session environment and log out/in:
+
+```bash
+mkdir -p ~/.config/environment.d
+cat > ~/.config/environment.d/90-juce-wine.conf <<EOF
+DXVK_CONFIG=dxgi.enableDummyCompositionSwapchain = True
+WINELOADER=$HOME/.local/bin/wine-prefix-router
+EOF
+```
+
+Check after logging in:
+
+```bash
+systemctl --user show-environment | grep -E 'DXVK_CONFIG|WINELOADER'
+```
+
+For only non-BSA plugins, `DXVK_CONFIG` alone is enough; omit `WINELOADER`.
+The wrapper remains the simplest and least invasive option because it scopes
+both variables to REAPER.
+
+
 
 DXVK can read a config file, but when a plugin runs through **yabridge**, the
 Wine process is `yabridge-host.exe`, and a `dxvk.conf` next to it is not reliably
