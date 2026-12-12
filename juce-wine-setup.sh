@@ -48,8 +48,8 @@ Usage: juce-wine-setup.sh [options]
 Guided setup for Windows JUCE plugins under Wine. With no options it asks
 questions. Non-interactive options:
 
-  --type NAME        studio | ilok | uad | native | cradle | bsa | audioloom | eventide |
-                     drumforge | eloy | juce8 | juce9 | smart | diagnose
+  --type NAME        studio | ilok | uad | native | cradle | optimize | bsa | audioloom |
+                     eventide | drumforge | eloy | juce8 | juce9 | smart | diagnose
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
   --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
@@ -68,6 +68,7 @@ Types:
   uad        UA Connect + PACE + component auto-installer in ~/.wine-slate
   native     Native Instruments / Kontakt 8 via the ni-wine package
   cradle     Cradle Hub / GGD browser redirect (app.cradle://)
+  optimize   warm up Wine, group heavy plugins, slim fonts, clean REAPER cache
   diagnose   print prefix, PACE, yabridge and license status
   bsa        Black Salt Audio plugin installer (patched Wine, ~/.wine-bsa)
   audioloom  AudioLoom/Moonbase JUCE 8 (system Wine, software patch)
@@ -240,7 +241,11 @@ ensure_reaper_wrapper() {
     [ -f "$HOME/.local/bin/reaper" ] && cp -a "$HOME/.local/bin/reaper" "$HOME/.local/bin/reaper.bak.$(date +%s)" 2>/dev/null || true
     cat > "$HOME/.local/bin/reaper" <<'EOF'
 #!/bin/sh
-export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
+export DXVK_CONFIG="${DXVK_CONFIG:-dxgi.enableDummyCompositionSwapchain = True}"
+export WINEDEBUG="${WINEDEBUG:--all}"
+export YABRIDGE_DEBUG_LEVEL="${YABRIDGE_DEBUG_LEVEL:-0}"
+export DXVK_STATE_CACHE="${DXVK_STATE_CACHE:-1}"
+export DXVK_STATE_CACHE_PATH="${DXVK_STATE_CACHE_PATH:-$HOME/.cache/dxvk}"
 if [ -x "$HOME/.local/bin/wine-prefix-router" ]; then
     export WINELOADER="$HOME/.local/bin/wine-prefix-router"
 fi
@@ -505,6 +510,7 @@ category_name() {
         ilok) echo "iLok / PACE licensing" ;;
         native) echo "Native Instruments / Kontakt 8 (ni-wine)" ;;
         cradle) echo "Cradle Hub / GGD browser redirect" ;;
+        optimize) echo "optimize plugin startup + REAPER list" ;;
         diagnose) echo "diagnose existing setup" ;;
         slatehelp) echo "Slate / JST / iLok Cloud help" ;;
         bsa) echo "Black Salt Audio plugin" ;;
@@ -545,8 +551,9 @@ What do you want to do?
 
   FIX / CHECK
   16) Diagnose my existing setup
+  17) Optimize plugin load times + clean REAPER list
 EOF
-    ask "Choice [1-16]:" choice
+    ask "Choice [1-17]:" choice
     case "$choice" in
         1) TYPE=studio ;;
         2) TYPE=ilok ;;
@@ -570,12 +577,13 @@ The Hub is not installed by this wizard. Use:
 EOF
             exit 0 ;;
         16) TYPE=diagnose ;;
+        17) TYPE=optimize ;;
         *) die "invalid choice" ;;
     esac
 fi
 
 case "$TYPE" in
-    studio|ilok|uad|native|cradle|slatehelp|diagnose|bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
+    studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
     *) die "unknown --type '$TYPE' (try --help)" ;;
 esac
 
@@ -645,20 +653,80 @@ esac
 choose_target
 case "$TYPE" in
     studio|ilok|uad) PATCH=0; [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
-    native|cradle|diagnose|slatehelp|eloy|juce9) PATCH=0 ;;
+    native|cradle|diagnose|slatehelp|optimize|eloy|juce9) PATCH=0 ;;
 esac
 
 say "Setup plan"
 echo "  category:  $(category_name "$TYPE")"
 echo "  installer: ${INSTALLER:-<none>}"
 [ -n "$LICENSE_INSTALLER" ] && echo "  PACE:      $LICENSE_INSTALLER"
+optimize_setup() {
+    say "Optimizing Wine plugin startup"
+    ensure_reaper_wrapper
+    setup_daw_compat
+
+    if [ -x "$TOOLS/install-wine-warmup.sh" ]; then
+        if [ "$DRY" -eq 1 ]; then
+            "$TOOLS/install-wine-warmup.sh" --dry-run
+        else
+            "$TOOLS/install-wine-warmup.sh" || true
+        fi
+    else
+        echo "WARNING: install-wine-warmup.sh not found" >&2
+    fi
+
+    if [ -x "$TOOLS/slim-wine-fonts.sh" ] && [ -d "$HOME/.wine-eloy/drive_c" ]; then
+        if [ "$DRY" -eq 1 ]; then
+            "$TOOLS/slim-wine-fonts.sh" --prefix "$HOME/.wine-eloy" --dry-run | tail -5
+        else
+            "$TOOLS/slim-wine-fonts.sh" --prefix "$HOME/.wine-eloy" | tail -5
+        fi
+    fi
+
+    if [ -x "$TOOLS/install-yabridge-groups.sh" ]; then
+        if [ "$DRY" -eq 1 ]; then
+            "$TOOLS/install-yabridge-groups.sh" --dry-run
+        else
+            "$TOOLS/install-yabridge-groups.sh" || true
+        fi
+    fi
+
+    if pgrep -x reaper >/dev/null 2>&1; then
+        echo
+        echo "REAPER is open. The stale VST-cache cleanup needs REAPER closed."
+        echo "Run this after closing it:"
+        echo "  python3 \"$TOOLS/clean-reaper-plugin-cache.py\""
+    elif [ -x "$TOOLS/clean-reaper-plugin-cache.py" ] || [ -f "$TOOLS/clean-reaper-plugin-cache.py" ]; then
+        say "Cleaning stale REAPER VST cache entries"
+        if [ "$DRY" -eq 1 ]; then
+            python3 "$TOOLS/clean-reaper-plugin-cache.py" --dry-run | tail -12
+        else
+            python3 "$TOOLS/clean-reaper-plugin-cache.py" | tail -12
+        fi
+    fi
+
+    cat <<EOF
+
+Optimization applied:
+  - Wine servers/services start at login (no GUI)
+  - UAD, BSA and Canvas plugins share one host per family
+  - large unused CJK fonts moved out of ~/.wine-eloy
+  - REAPER gets WINEDEBUG=-all and YABRIDGE_DEBUG_LEVEL=0
+  - stale VST cache entries are removed when REAPER is closed
+
+Restart REAPER to pick up the grouped hosts and the cleaner list.
+Undo groups with: $TOOLS/install-yabridge-groups.sh --remove
+Restore fonts with: $TOOLS/slim-wine-fonts.sh --prefix ~/.wine-eloy --restore
+EOF
+}
+
 case "$TYPE" in
     bsa) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
     smart|eventide) echo "  prefix:    $PREFIX ($([ "$TARGET" = slate ] && echo patched || echo system) Wine)" ;;
     studio|ilok|uad) echo "  prefix:    ${PREFIX:-$SLATE_PREFIX} (patched Wine)" ;;
     native) echo "  prefix:    ${PREFIX:-$HOME/.wine-ni} (ni-wine)" ;;
     cradle) echo "  prefix:    ${PREFIX:-$HOME/.wine} (system Wine)" ;;
-    diagnose|slatehelp) echo "  prefix:    all known prefixes" ;;
+    diagnose|slatehelp|optimize) echo "  prefix:    all known prefixes" ;;
     *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
 esac
 echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
@@ -684,8 +752,8 @@ preflight_safety() {
     else
         target="${PREFIX:-$ELOY_PREFIX}"
         case "$TYPE" in
-            diagnose|slatehelp)
-                echo "  target:   all known prefixes (read-only)"
+            diagnose|slatehelp|optimize)
+                echo "  target:   all known prefixes (safe changes)"
                 return 0 ;;
         esac
         case "${target%/}" in
@@ -751,7 +819,7 @@ fi
 preflight_safety
 check_base
 case "$TYPE" in
-    uad|ilok|studio|native|cradle|diagnose|slatehelp) : ;;  # no winetricks step
+    uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize) : ;;  # no winetricks step
     *) if [ "$TARGET" = slate ]; then :; else ensure_current_winetricks; fi ;;
 esac
 ensure_tools
@@ -1114,6 +1182,9 @@ EOF
         ;;
     diagnose)
         diagnose_setup
+        ;;
+    optimize)
+        optimize_setup
         ;;
     smart|eventide)
         ensure_slate_prefix

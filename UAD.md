@@ -26,6 +26,23 @@ OpenAuthenticatedSession: success
 If PACE is not running, UA Connect logs `auth.pace_not_running` and license
 sync fails.
 
+## Faster first load
+
+UAD plugins are the heaviest because each one starts Wine plus WebView2. Two
+helpers remove most of the repeat cost:
+
+```bash
+# Start Wine/PACE/UA Helper and cache WebView2 at login
+./install-wine-warmup.sh
+
+# Host all licensed uaudio_* plugins in one Wine process
+./install-yabridge-groups.sh
+```
+
+Hemisphere is deliberately left ungrouped because it has no entitlement and an
+unlicensed PACE plugin can hang. If a UAD plugin misbehaves in a group, undo
+with `./install-yabridge-groups.sh --remove`. See [OPTIMIZE.md](OPTIMIZE.md).
+
 ## Fresh install (verified)
 
 The **UA Connect 1.11.2** installer works in a clean prefix with the patched

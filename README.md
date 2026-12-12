@@ -23,6 +23,7 @@ It also contains the tested fixes for:
 | --- | --- |
 | **I want a guided installer that asks questions** | **[WIZARD.md](WIZARD.md)** — `curl` + run |
 | **I want a producer-ready machine in one day** | **[STUDIO-SETUP.md](STUDIO-SETUP.md)** |
+| **Plugins take 1–2 minutes to open** | **[OPTIMIZE.md](OPTIMIZE.md)** + `--type optimize` |
 | **Kontakt 8 / Native Instruments** | **[KONTAKT.md](KONTAKT.md)** + `--type native` |
 | **Cradle Hub / GGD browser sign-in** | **[CRADLE-GGD.md](CRADLE-GGD.md)** + `--type cradle` |
 | Installing BSA plugins/Hub from scratch | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** |
@@ -88,6 +89,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[STUDIO-SETUP.md](STUDIO-SETUP.md)** | Recommended one-day order: iLok, UAD, Slate, Kontakt, Cradle |
 | **[KONTAKT.md](KONTAKT.md)** | Kontakt 8 / Native Access via ni-wine (`~/.wine-ni`) |
 | **[CRADLE-GGD.md](CRADLE-GGD.md)** | Cradle Hub / GGD `app.cradle://` browser handler |
+| **[OPTIMIZE.md](OPTIMIZE.md)** | Warming, yabridge groups, font slimming, REAPER cache cleanup |
 | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** | Build the patched setup using your own BSA Hub installer |
 | **[FEDORA.md](FEDORA.md)** | Portable bundle and install steps on Fedora 44/45 |
 | **[DEBIAN-UBUNTU.md](DEBIAN-UBUNTU.md)** | Ubuntu/Debian packages, Wine version notes, wizard usage |
@@ -133,6 +135,12 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `wine-prefix-router` | yabridge `WINELOADER` shim, routes by prefix |
 | `install-browser-handler.sh` | Sends Wine http(s) URLs to the Linux browser |
 | `install-cradle-handler.sh` | Registers `app.cradle://` / `cradle://` so Cradle Hub and GGD sign-in returns from the browser |
+| `patch-wine-sni-bridge.py` | Hides the floating Wine tray host and fixes Noctalia/HiDPI tray menus |
+| `wine-plugin-warmup.sh` | Starts Wine/PACE/UA Helper and page-caches WebView2/plugin files at login |
+| `install-wine-warmup.sh` | Installs the warm-up script and systemd user service |
+| `install-yabridge-groups.sh` | Groups UAD/BSA/Canvas plugins into shared Wine hosts |
+| `slim-wine-fonts.sh` | Moves large unused CJK fonts out of a Wine prefix |
+| `clean-reaper-plugin-cache.py` | Removes stale REAPER VST cache entries/empty company folders |
 | `fix-eloy-fonts.sh` | Restores font registry entries after a prefix upgrade |
 | `make-bundle.sh` | Builds a portable bundle for another machine |
 | `patch-juce-software.py` | Switches a JUCE 8.0.x renderer to software/GDI |
@@ -169,6 +177,12 @@ sh /tmp/juce-wine-setup.sh --type native
 
 ```bash
 sh /tmp/juce-wine-setup.sh --type cradle
+```
+
+**Faster plugin loading + clean REAPER list:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type optimize
 ```
 
 **BSA on Fedora/Arch from a bundle:**
