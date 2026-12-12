@@ -119,3 +119,8 @@ patched D2D Wine instead:
 
 The router already sends `~/.wine-slate` to the patched Wine. Verified with
 ML Amped Omni: 8,959 host/plugin messages, no crash.
+
+ML Wavebreaker is the same: the GDI patch stops the crash but the knobs still
+wiggle/flicker. Copy it to `~/.wine-slate`, restore its original D2D binary,
+disable the `~/.wine` copies (both `Program Files` and `Program Files (x86)`),
+then `yabridgectl sync`.
