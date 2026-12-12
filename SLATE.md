@@ -96,6 +96,19 @@ It sets `UseCpuRendering=1` in the Slate settings. This avoids the Direct2D
 crash but is slow. It does **not** fix Horizon, and the script refuses to run
 for `~/.wine-slate` because that prefix already uses patched D2D Wine.
 
+## Other JUCE + Direct2D plugins
+
+ML Wavebreaker (ML Sound Lab) is another JUCE plugin importing
+`d2d1.dll` / `dxgi.dll` / `d3d11.dll`. The same software-renderer patch applies:
+
+```bash
+python3 patch-juce-software.py \
+  "$HOME/.wine/drive_c/Program Files/Common Files/VST3/MLWavebreaker.vst3" --apply
+```
+
+It creates a `.orig` backup; `--revert` restores it. Rescan the plugin in the
+DAW afterwards.
+
 ## REAPER keeps a stale scan entry
 
 If a plugin was replaced while REAPER was open, clear the cached entry:
