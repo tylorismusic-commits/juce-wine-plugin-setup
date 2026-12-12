@@ -110,8 +110,11 @@ yabridge and not the router.
 
 ### Do
 
-- Keep iLok plugins and **iLok License Manager** in a normal system-Wine prefix
-  such as `~/.wine` or `~/.wine-eloy`.
+- Keep iLok plugins and **iLok License Manager** in one prefix per Wine build.
+  Slate/JST cloud plugins go in `~/.wine-slate` (patched Wine); local ones such
+  as Soundtoys can stay in `~/.wine`.
+- Only one iLok Cloud session can be open per machine. All cloud plugins must
+  share the prefix that holds it.
 - Do **not** install iLok plugins into `~/.wine-bsa`; that prefix uses the
   patched Wine and PACE will not work there.
 - Make sure the patched Wine never touches `~/.wine` (see below).

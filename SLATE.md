@@ -1,113 +1,104 @@
 # Slate Digital / Kilohearts (Complete Access)
 
-Slate Digital and Kilohearts are installed through **Complete Access**. The
-plugins work under system Wine once two separate things are true:
+Slate Digital and Kilohearts come from **Complete Access**. Slate plugins are
+JUCE + Direct2D and need the **patched d2d1/dcomp Wine** to be fast and stable.
+That Wine build lives in its own prefix, `~/.wine-slate`.
 
-1. the iLok Cloud session is open (see [PACE-ILOK.md](PACE-ILOK.md)), and
-2. the plugin build is a current 2026 build, not the 2025 Infinity builds.
+## Prefix layout and iLok Cloud
+
+iLok Cloud allows **one open cloud session per machine**. The prefix that opens
+the session owns every cloud license. Opening it in another prefix closes the
+first one.
+
+| Prefix | Wine | Holds |
+| --- | --- | --- |
+| `~/.wine-slate` | patched d2d1/dcomp (11.0) | **Slate Digital + JST** (cloud), open cloud session |
+| `~/.wine` | system Wine (11.23) | **Soundtoys** (local activation), other plugins |
+| `~/.wine-bsa` | patched d2d1/dcomp (11.0) | BSA Hub/plugins |
+
+- Soundtoys is **locally activated** and works in `~/.wine` with the cloud
+  session closed (verified: 2,830 host/plugin messages).
+- JST Howard Benson and Slate are **cloud** licenses. They belong in
+  `~/.wine-slate` with the open session.
+- Do not install cloud plugins into a prefix that does not hold the session;
+  they will see no cloud license.
+
+The router sends `.wine-bsa` and `.wine-slate` to the patched Wine and
+everything else to system Wine.
+
+## Build `~/.wine-slate`
+
+1. Create the prefix with the patched Wine:
+   ```bash
+   P="$HOME/.local/share/wine-d2d1-dcomp"
+   WINEPREFIX="$HOME/.wine-slate" "$P/bin/wineboot" -u
+   ```
+2. Install **License Support 5.10.5** into it (the GUI wizard; the silent
+   installer is unreliable):
+   ```bash
+   WINEPREFIX="$HOME/.wine-slate" "$P/bin/wine" \
+     "/path/to/License Support Win64.exe"
+   ```
+3. Open the cloud session in that prefix:
+   ```bash
+   ILOK="$HOME/.wine-slate/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe"
+   WINEPREFIX="$HOME/.wine-slate" "$P/bin/wine" "$ILOK" cloud --open \
+     --account 'YOUR_ILOK_ID' --password 'YOUR_PASSWORD'
+   WINEPREFIX="$HOME/.wine-slate" "$P/bin/wine" "$ILOK" cloud --status
+   ```
+4. Install or copy the Slate/JST plugins into the prefix, then:
+   ```bash
+   yabridgectl add "$HOME/.wine-slate/drive_c/Program Files/Common Files/VST3"
+   yabridgectl add "$HOME/.wine-slate/drive_c/Program Files/VSTPlugIns"
+   yabridgectl sync
+   ```
+5. Disable any duplicate copies in other prefixes so yabridge does not pick
+   the wrong one (rename the old `Slate Digital` plugin folder to
+   `Slate Digital.disabled`).
+
+## Current status (December 2026)
+
+| Plugin | Build | Result |
+| --- | --- | --- |
+| Infinity EQ 2 | `2.0.13.0-060e455b84` | works, 5,810 messages on D2D |
+| Infinity Horizon | `1.0.4.0-060e455b84` | works, no crash |
+| JST Howard Benson Vocals | current | works, 176 messages |
+| Virtual Mix Rack | 2025 build tested | loads; update recommended |
+| Kilohearts Bundle | `2.4.5` | installed |
+
+The `unwind` `fixme` lines can still appear in logs; the plugin loading and the
+host/plugin exchange are what matter.
 
 ## Slate Digital Connect is not the installer
 
-Slate Digital Connect 1.29.1 starts under Wine but its sign-in does not complete:
-the browser login finishes and the app keeps polling a token endpoint with
-`401 Unauthorized`. Do not wait for the redirect; install from the website
-instead.
-
-## Get current versions and direct links
+Slate Digital Connect 1.29.1 starts under Wine but its sign-in does not complete
+(`401 Unauthorized` while polling a token). Do not wait for the redirect; install
+from the website.
 
 ```bash
 ./slate-versions.sh              # all Slate Digital + Kilohearts
 ./slate-versions.sh infinity     # filter
-./slate-versions.sh vmr
 ```
 
-The catalog endpoint is public:
+Open the printed `direct-download` URL in a browser signed into
+<https://app.completeaccess.audio>. Close the DAW before running the installer.
 
-```text
-https://installers.slatedigital.com/api/installers-page/deployables
-```
+## Fallback: CPU rendering in ~/.wine
 
-Open the printed `direct-download` URL in a browser that is signed into
-<https://app.completeaccess.audio>. If it says the installer cannot be found,
-sign in on the website first.
-
-Direct link format:
-
-```text
-https://app.completeaccess.audio/installers/direct-download?deployableId=ID&platform=WIN&version=VERSION
-```
-
-## Install
-
-1. Close REAPER/Ardour.
-2. Run the downloaded installer with system Wine in the plugin prefix:
-   ```bash
-   WINEPREFIX="$HOME/.wine" wine "/path/to/Installer.exe"
-   ```
-3. Resync and rescan:
-   ```bash
-   yabridgectl sync
-   ```
-4. Reopen the DAW and rescan VST3.
-
-## Working status (December 2026)
-
-| Plugin | Build | Status |
-| --- | --- | --- |
-| Infinity EQ 2 | `2.0.13.0-060e455b84` | **works** with `UseCpuRendering=1` |
-| Infinity Horizon | `1.0.4.0-060e455b84` | still crashes on Direct2D |
-| Virtual Mix Rack | 2025 build tested | loads (1,054 messages); update recommended |
-| Kilohearts Bundle | `2.4.5` | installed; not separately tested |
-
-## Infinity EQ 2: force CPU rendering
-
-Infinity EQ 2 is JUCE + Direct2D. On system Wine it hits:
-
-```text
-EXCEPTION_ACCESS_VIOLATION addr=... (Inf EQ.vst3+...)
-err:virtual:virtual_setup_exception stack overflow ...
-```
-
-The plugin exposes a settings switch for this. Set it with:
+If a plugin must stay in a system-Wine prefix, Infinity EQ 2 can run with CPU
+rendering:
 
 ```bash
 ./slate-cpu-render.sh
 ```
 
-or manually in:
-
-```text
-~/.wine/drive_c/ProgramData/Slate Digital/Inf EQ/settings.xml
-```
-
-```xml
-<entry id="UseCpuRendering" type="uint32" value="1"/>
-```
-
-Then reopen the DAW and reload the plugin. Verified result: **1,274**
-host/plugin messages and no access violation.
-
-The settings file is created the first time the plugin runs. If the
-`UseCpuRendering` entry is missing, load the plugin once so it writes settings,
-then run the script again.
-
-This is the same idea as the JUCE software-renderer patch used for BSA, but
-Slate's protected binary hides the JUCE renderer table, so the settings switch
-is the reliable route.
-
-## What was broken
-
-- The 2025 Infinity EQ/Horizon builds crashed at load.
-- The 2026 Infinity EQ still crashed until CPU rendering was enabled.
-- **Infinity Horizon 1.0.4.0 does not expose `UseCpuRendering`.** Adding the key
-  manually did not help; it still produces the `stack overflow`. It needs a
-  different Wine build (the patched D2D Wine in an isolated prefix) or Windows.
-- Virtual Mix Rack's 2025 build loaded successfully (1,054 messages).
+It sets `UseCpuRendering=1` in the Slate settings. This avoids the Direct2D
+crash but is slow. It does **not** fix Horizon, and the script refuses to run
+for `~/.wine-slate` because that prefix already uses patched D2D Wine.
 
 ## REAPER keeps a stale scan entry
 
-If a plugin was reinstalled or replaced while REAPER was open, REAPER can keep a
-bad cache entry and appear to hang on that plugin. Close REAPER first, then:
+If a plugin was replaced while REAPER was open, clear the cached entry:
 
 ```bash
 C="$HOME/.config/REAPER/reaper-vstplugins64.ini"
@@ -116,12 +107,12 @@ grep -vE '^(Inf_EQ|Inf_Horizon)\.(vst3|dll|so)=' "$C" > "$C.new"
 mv "$C.new" "$C"
 ```
 
-Reopen REAPER and let it rescan. Never run a plugin installer while REAPER is
-open; the scan can hit a half-written VST3 and block the UI.
+Then reopen REAPER and rescan. Never run a plugin installer while REAPER is
+open.
 
 ## If a plugin still fails
 
-- Confirm `iloktool cloud --status` says `Open`.
-- Confirm the plugin links to `~/.wine`, not `~/.wine-bsa`.
-- Try the plugin in `carla-single` first; it isolates yabridge from the DAW.
-- Report the build version from `./slate-versions.sh` and the yabridge log.
+- `WINEPREFIX="$HOME/.wine-slate" ... iloktool cloud --status` must say `Open`.
+- Check that the plugin link points into `~/.wine-slate`.
+- Test in `carla-single` first; it isolates yabridge from the DAW.
+- Run `./check-ilok.sh` with `WINEPREFIX="$HOME/.wine-slate"`.

@@ -54,6 +54,7 @@ More, including Silencer and a fresh-prefix sign-in test:
 | Prefix | Wine | Purpose |
 | --- | --- | --- |
 | `~/.wine-bsa` | patched d2d1/dcomp Wine | BSA Hub, BSA plugins, BSA installs |
+| `~/.wine-slate` | patched d2d1/dcomp Wine | Slate Digital + other cloud iLok plugins |
 | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | Eloy Drums and all other non-BSA plugins (name is historical) |
 | other prefixes | system Wine | anything else |
 
@@ -70,6 +71,7 @@ Drumforge, and any other non-BSA JUCE plugin also live there.
 The scripts keep the name so existing yabridge links, launchers, and licenses do
 not break. If you want a different prefix, set `ELOY_PREFIX` when running the
 Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
+`~/.wine-slate` is separate and runs the patched Wine for Slate/D2D plugins.
 
 
 ## Documentation map

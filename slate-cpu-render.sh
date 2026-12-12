@@ -12,6 +12,12 @@ set -eu
 
 MODE="${1:-apply}"
 PREFIX="${WINEPREFIX:-$HOME/.wine}"
+case "$PREFIX" in
+    */.wine-slate)
+        echo "This prefix runs the patched D2D Wine; CPU rendering is not needed." >&2
+        exit 0
+        ;;
+esac
 BASE="$PREFIX/drive_c/ProgramData/Slate Digital"
 
 if [ ! -d "$BASE" ]; then

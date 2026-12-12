@@ -15,6 +15,7 @@ Forcing JUCE's software renderer or software images does **not** fix this.
 | --- | --- | --- |
 | `~/.wine-eloy` | system Wine (11.23) | Eloy, AudioLoom, Eventide, Drumforge, other non-BSA plugins; name is historical |
 | `~/.wine-bsa` | patched d2d1/dcomp Wine (11.0) | BSA Hub, Mix Bus, Clipper, CR-1 |
+| `~/.wine-slate` | patched d2d1/dcomp Wine (11.0) | Slate Digital + cloud iLok plugins |
 
 The split matters because the patched Wine fixes the BSA GUIs but renders the
 Hub's text with missing glyphs. The Hub needs system Wine; the plugins need the
@@ -23,7 +24,7 @@ patched Wine.
 `yabridge` chooses the prefix from the Windows plugin path, so the two prefixes
 can coexist. `~/.local/bin/wine-prefix-router` routes by `WINEPREFIX`:
 
-- `.wine-bsa` → `~/.local/share/wine-d2d1-dcomp/bin/wine`
+- `.wine-bsa`, `.wine-slate` → `~/.local/share/wine-d2d1-dcomp/bin/wine`
 - everything else → `/usr/bin/wine`
 
 ## Install the patched Wine

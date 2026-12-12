@@ -123,6 +123,18 @@ WINEPREFIX="$HOME/.wine" wine \
 
 You should see your AuthChains.
 
+## One cloud session per machine
+
+iLok Cloud allows **one open session per machine**. Opening it in one prefix
+closes it in another. Put every cloud-licensed plugin in the prefix that holds
+the session:
+
+- `~/.wine-slate` — Slate Digital + JST (cloud), patched D2D Wine
+- `~/.wine` — Soundtoys (local activation), other plugins
+
+Soundtoys works with the cloud session closed because it is machine-activated.
+Slate/JST do not. See [SLATE.md](SLATE.md) for the `.wine-slate` setup.
+
 ## iLok Cloud licenses
 
 Cloud licenses (commonly Slate Digital and JST) are **not** in `auths` until the

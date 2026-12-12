@@ -444,7 +444,7 @@ fi
 # patched Wine against ~/.wine or any existing vendor prefix.
 preflight_safety() {
     say "Prefix safety"
-    for pfx in "$HOME/.wine" "$HOME/.wine-ni" "$HOME/.wine-eloy" "$HOME/.wine-bsa"; do
+    for pfx in "$HOME/.wine" "$HOME/.wine-ni" "$HOME/.wine-eloy" "$HOME/.wine-bsa" "$HOME/.wine-slate"; do
         [ -d "$pfx" ] && echo "  existing: $pfx (left untouched unless it is the target)"
     done
     if [ "$TYPE" = bsa ]; then
