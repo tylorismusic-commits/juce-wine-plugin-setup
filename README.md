@@ -35,6 +35,7 @@ It also contains the tested fixes for:
 | Use **Ardour, Mixbus, Bitwig, Carla, or Waveform** | **[HOSTS.md](HOSTS.md)** |
 | iLok/PACE plugin hangs (Slate, JST, Soundtoys) | **[PACE-ILOK.md](PACE-ILOK.md)** |
 | Install/update **Slate Digital** or **Kilohearts** | **[SLATE.md](SLATE.md)** + `./slate-versions.sh` |
+| Install **ML Sound Lab** (MLDrums, Amped Roots, Omni, Wavebreaker) | **[ML-SOUND-LAB.md](ML-SOUND-LAB.md)** |
 | Installer/deletes fail with "Operation not permitted" | `lsattr -d ...` (see PACE-ILOK.md) |
 | See what a working setup looks like | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** |
 
@@ -92,6 +93,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[HOSTS.md](HOSTS.md)** | Using the plugins in Ardour/Bitwig/Carla/Mixbus and the required environment |
 | **[PACE-ILOK.md](PACE-ILOK.md)** | PACE 5.10.5, license DB repair, and why unlicensed plugins hang |
 | **[SLATE.md](SLATE.md)** | Complete Access direct installers, current Slate/Kilohearts builds |
+| **[ML-SOUND-LAB.md](ML-SOUND-LAB.md)** | Which ML Sound Lab plugins use `.wine` vs `.wine-slate` |
 | **[TRAY.md](TRAY.md)** | XEmbed → StatusNotifierItem bridge for Wine tray icons |
 | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** | Screenshot gallery with captions |
 
@@ -206,6 +208,7 @@ command output and the `wine version` line when asking for help.
 ├── HOSTS.md                  ← Ardour/Bitwig/Carla/Mixbus
 ├── PACE-ILOK.md              ← iLok/PACE repair and license checks
 ├── SLATE.md                  ← Slate Digital / Kilohearts installers
+├── ML-SOUND-LAB.md           ← ML Sound Lab prefix/renderer table
 ├── TRAY.md                   ← tray bridge
 ├── docs/
 │   ├── SCREENSHOTS.md

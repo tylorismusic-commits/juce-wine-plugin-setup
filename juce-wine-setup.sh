@@ -15,6 +15,8 @@ REPO="${JUCE_WINE_REPO:-https://github.com/tylorismusic-commits/juce-wine-plugin
 TOOLS="${XDG_DATA_HOME:-$HOME/.local/share}/juce-wine-setup"
 BSA_PREFIX="${BSA_PREFIX:-$HOME/.wine-bsa}"
 ELOY_PREFIX="${ELOY_PREFIX:-$HOME/.wine-eloy}"
+SLATE_PREFIX="${SLATE_PREFIX:-$HOME/.wine-slate}"
+PATCHED_WINE_ROOT="${PATCHED_WINE_ROOT:-$HOME/.local/share/wine-d2d1-dcomp}"
 TYPE=""
 INSTALLER=""
 CONTENT=""
@@ -22,6 +24,13 @@ PREFIX=""
 DRY=0
 NO_DEPS=0
 PATCH=1
+TARGET=""
+NO_ASK=0
+NEEDS_D2D=0
+USES_ILOK=0
+ILOK_CLOUD=0
+WINE_BIN=""
+WINE_PATH=""
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
@@ -37,10 +46,12 @@ Usage: juce-wine-setup.sh [options]
 Guided setup for Windows JUCE plugins under Wine. With no options it asks
 questions. Non-interactive options:
 
-  --type NAME        bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9
+  --type NAME        bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9 | smart
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
   --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
+  --target NAME      smart only: system | d2d | cloud | slate
+  --no-ask           smart only: use detection, do not prompt
   --no-patch         do not apply the JUCE software-renderer patch
   --no-deps          do not install system packages
   --dry-run          print what would happen
@@ -54,6 +65,7 @@ Types:
   eloy       Eloy Drums JUCE 9 (system Wine + DXVK 2.7.1)
   juce8      other JUCE 8 (system Wine, software patch)
   juce9      other newer JUCE (system Wine, no patch)
+  smart      detect/ask D2D + iLok Cloud, then pick ~/.wine or ~/.wine-slate
 
 Docs: README.md, WINE-D2D.md, BSA-INSTALLERS.md, ELOY.md.
 EOF
@@ -65,6 +77,9 @@ while [ $# -gt 0 ]; do
         --installer) INSTALLER="${2:?--installer needs a path}"; shift ;;
         --content) CONTENT="${2:?--content needs a path}"; shift ;;
         --prefix) PREFIX="${2:?--prefix needs a path}"; shift ;;
+        --target) TARGET="${2:?--target needs a value}"; shift ;;
+        --smart|--auto) TYPE=smart ;;
+        --no-ask) NO_ASK=1 ;;
         --no-patch) PATCH=0 ;;
         --no-deps) NO_DEPS=1 ;;
         --dry-run) DRY=1 ;;
@@ -361,6 +376,108 @@ sync_prefix() {
     cmd yabridgectl sync || true
 }
 
+# ------------------------------------------------------- smart prefix chooser
+is_patched_prefix() {
+    case "${1%/}" in
+        "$HOME/.wine-bsa"|"$SLATE_PREFIX") return 0 ;;
+    esac
+    return 1
+}
+
+detect_features() {
+    inst="$1"
+    base="$(basename "$inst" | tr 'A-Z' 'a-z')"
+    case "$base" in
+        *amped*omni*|*wavebreaker*) NEEDS_D2D=1 ;;
+        *mldrums*|*amped*roots*) NEEDS_D2D=0 ;;
+    esac
+    if grep -aqiE 'd2d1\.dll|D2D1CreateFactory|Direct2D' "$inst" 2>/dev/null; then
+        NEEDS_D2D=1
+    fi
+    if grep -aqiE 'iLok|PACE' "$inst" 2>/dev/null; then
+        USES_ILOK=1
+    fi
+}
+
+choose_target() {
+    [ "$TYPE" = smart ] || return 0
+    detect_features "$INSTALLER"
+    case "$TARGET" in
+        d2d) TARGET=slate; NEEDS_D2D=1 ;;
+        cloud) TARGET=slate; USES_ILOK=1; ILOK_CLOUD=1 ;;
+        system|slate) ;;
+        "") ;;
+        *) die "unknown --target '$TARGET' (system|d2d|cloud|slate)" ;;
+    esac
+    if [ -z "$TARGET" ]; then
+        if [ "$NO_ASK" -eq 0 ]; then
+            if [ "$NEEDS_D2D" -eq 1 ]; then
+                ask "Does the GUI need Direct2D/patched Wine? [Y/n]:" ans
+            else
+                ask "Does the GUI need Direct2D/patched Wine? [y/N]:" ans
+            fi
+            case "${ans:-}" in
+                "") ;;
+                y|Y|yes|YES) NEEDS_D2D=1 ;;
+                n|N|no|NO) NEEDS_D2D=0 ;;
+                *) die "answer yes or no" ;;
+            esac
+            if [ "$USES_ILOK" -eq 1 ]; then
+                ask "Does it use iLok/PACE? [Y/n]:" ans
+            else
+                ask "Does it use iLok/PACE? [y/N]:" ans
+            fi
+            case "${ans:-}" in
+                "") ;;
+                y|Y|yes|YES) USES_ILOK=1 ;;
+                n|N|no|NO) USES_ILOK=0 ;;
+                *) die "answer yes or no" ;;
+            esac
+            if [ "$USES_ILOK" -eq 1 ]; then
+                ask "Is it iLok Cloud (not local/machine)? [y/N]:" ans
+                case "${ans:-}" in
+                    y|Y|yes|YES) ILOK_CLOUD=1 ;;
+                    *) ILOK_CLOUD=0 ;;
+                esac
+            fi
+        fi
+        if [ "$NEEDS_D2D" -eq 1 ] || [ "$ILOK_CLOUD" -eq 1 ]; then
+            TARGET=slate
+        else
+            TARGET=system
+        fi
+    fi
+    if [ "$TARGET" = slate ]; then
+        [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX"
+        PATCH=0
+        WINE_BIN="$PATCHED_WINE_ROOT/bin/wine"
+        WINE_PATH="$PATCHED_WINE_ROOT/bin/winepath"
+    else
+        [ -z "$PREFIX" ] && PREFIX="$HOME/.wine"
+        WINE_BIN=wine
+        WINE_PATH=winepath
+        [ "$NEEDS_D2D" -eq 1 ] && PATCH=1
+    fi
+    echo "  renderer: $([ "$NEEDS_D2D" -eq 1 ] && echo 'Direct2D / patched Wine' || echo 'system Wine')"
+    if [ "$USES_ILOK" -eq 1 ]; then
+        echo "  iLok:     $([ "$ILOK_CLOUD" -eq 1 ] && echo 'Cloud (needs ~/.wine-slate)' || echo 'local/machine')"
+    fi
+    return 0
+}
+
+ensure_slate_prefix() {
+    [ "$TYPE" = smart ] || return 0
+    [ "$TARGET" = slate ] || return 0
+    if [ ! -d "$PREFIX/drive_c" ]; then
+        say "Creating $PREFIX with patched Wine"
+        cmd env WINEPREFIX="$PREFIX" WINEDEBUG=-all "$PATCHED_WINE_ROOT/bin/wineboot" -u
+    fi
+    if [ "$ILOK_CLOUD" -eq 1 ] && [ ! -x "$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ]; then
+        echo "WARNING: iLok Cloud selected, but License Support is not installed in $PREFIX." >&2
+        echo "Install License Support 5.10.5 there and open the cloud session (SLATE.md)." >&2
+    fi
+}
+
 # ------------------------------------------------------------------- values
 category_name() {
     case "$1" in
@@ -371,6 +488,7 @@ category_name() {
         eloy) echo "Eloy Drums (JUCE 9)" ;;
         juce8) echo "other JUCE 8" ;;
         juce9) echo "other newer JUCE" ;;
+        smart) echo "smart install (D2D / iLok-aware)" ;;
         *) echo "" ;;
     esac
 }
@@ -386,8 +504,8 @@ What are you installing?
   5) Eloy Drums (JUCE 9)
   6) Another JUCE 8 plugin
   7) Another newer JUCE plugin
-
   8) Black Salt Audio Hub setup (guide only)
+  9) Smart install (D2D / iLok-aware prefix choice)
 EOF
     ask "Choice [1-8]:" choice
     case "$choice" in
@@ -398,6 +516,7 @@ EOF
         5) TYPE=eloy ;;
         6) TYPE=juce8 ;;
         7) TYPE=juce9 ;;
+        9) TYPE=smart ;;
         8)
             cat <<'EOF'
 The Hub is not installed by this wizard. Use:
@@ -410,7 +529,7 @@ EOF
 fi
 
 case "$TYPE" in
-    bsa|audioloom|eventide|drumforge|eloy|juce8|juce9) ;;
+    bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
     *) die "unknown --type '$TYPE' (try --help)" ;;
 esac
 
@@ -431,11 +550,14 @@ if [ -d "$INSTALLER" ]; then
 fi
 [ -f "$INSTALLER" ] || die "installer not found: $INSTALLER"
 
+choose_target
+
 say "Setup plan"
 echo "  category:  $(category_name "$TYPE")"
 echo "  installer: $INSTALLER"
 case "$TYPE" in
     bsa) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
+    smart) echo "  prefix:    $PREFIX ($([ "$TARGET" = slate ] && echo patched || echo system) Wine)" ;;
     *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
 esac
 echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
@@ -463,7 +585,11 @@ preflight_safety() {
         case "${target%/}" in
             "$HOME/.wine-bsa") die "non-BSA plugins must not be installed into .wine-bsa" ;;
         esac
-        echo "  target:   $target (system Wine)"
+        if is_patched_prefix "$target"; then
+            echo "  target:   $target (patched Wine)"
+        else
+            echo "  target:   $target (system Wine)"
+        fi
         if [ -f "$target/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ]; then
             echo "  note:     iLok/PACE detected. Run ./check-ilok.sh after install;"
             echo "            an unlicensed PACE plugin hangs at load by design."
@@ -496,7 +622,7 @@ preflight_safety() {
             case "$exe" in
                 "$HOME/.local/share/wine-d2d1-dcomp"/*)
                     pre="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^WINEPREFIX=//p')"
-                    if [ "${pre:-}" != "$BSA_PREFIX" ]; then
+                    if [ "${pre:-}" != "$BSA_PREFIX" ] && [ "${pre:-}" != "$SLATE_PREFIX" ]; then
                         echo "WARNING: patched Wine started services.exe outside .wine-bsa" >&2
                         echo "         pid $pid prefix ${pre:-<default ~/.wine>}; run ./check-ilok.sh" >&2
                     fi
@@ -518,7 +644,11 @@ if [ "$TYPE" != bsa ] && command -v wine >/dev/null 2>&1; then
 fi
 preflight_safety
 check_base
-ensure_current_winetricks
+if [ "$TYPE" = smart ] && [ "$TARGET" = slate ]; then
+    : # patched D2D Wine; no winetricks step
+else
+    ensure_current_winetricks
+fi
 ensure_tools
 ensure_yabridge
 
@@ -539,6 +669,33 @@ the product, then run:
   bsa-sync
 
 If the installer failed with -1073741819, see BSA-INSTALLERS.md.
+EOF
+        ;;
+    smart)
+        ensure_slate_prefix
+        if [ "$TARGET" = slate ]; then
+            say "Installing into $PREFIX with patched Wine"
+            run_installer "$PREFIX" "$WINE_BIN" "$WINE_PATH" "$INSTALLER"
+            ensure_router
+            ensure_reaper_wrapper
+            setup_daw_compat
+        else
+            setup_eloy_prefix
+            MARK="$TMP/install.marker"
+            touch "$MARK"
+            run_installer "$PREFIX" wine winepath "$INSTALLER"
+            if [ "$PATCH" -eq 1 ]; then
+                patch_new_plugins "$PREFIX" "$MARK"
+            fi
+        fi
+        sync_prefix "$PREFIX"
+        cat <<EOF
+
+Done. Prefix: $PREFIX
+Renderer: $([ "$NEEDS_D2D" -eq 1 ] && echo 'Direct2D / patched Wine' || echo 'system Wine')
+iLok:     $([ "$USES_ILOK" -eq 1 ] && { [ "$ILOK_CLOUD" -eq 1 ] && echo 'Cloud' || echo 'local/machine'; } || echo 'none detected')
+
+Launch REAPER with ~/.local/bin/reaper and rescan VST3.
 EOF
         ;;
     eloy)
