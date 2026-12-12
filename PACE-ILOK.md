@@ -129,7 +129,7 @@ iLok Cloud allows **one open session per machine**. Opening it in one prefix
 closes it in another. Put every cloud-licensed plugin in the prefix that holds
 the session:
 
-- `~/.wine-slate` — Slate Digital + JST (cloud), Eiosis E2Deesser (iLok), patched D2D Wine
+- `~/.wine-slate` — Slate Digital + JST (cloud), Eiosis E2Deesser (iLok), UAD/UA Connect, patched D2D Wine
 - `~/.wine` — Soundtoys (local activation), other plugins
 
 Soundtoys works with the cloud session closed because it is machine-activated.
