@@ -3,7 +3,7 @@
 # Uses HKCU\Software\Wine\WineBrowser\Browsers, which winebrowser honors.
 set -eu
 
-PREFIX="${WINEPREFIX:-${1:-$HOME/.wine-bsa}}"
+PREFIX="${PREFIX:-${WINEPREFIX:-${1:-$HOME/.wine-bsa}}}"
 URL_HANDLER="$HOME/.local/share/juce-wine-tools/open-url"
 mkdir -p "$(dirname "$URL_HANDLER")"
 

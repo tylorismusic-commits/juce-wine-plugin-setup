@@ -1,0 +1,452 @@
+#!/bin/sh
+# juce-wine-setup.sh — guided installer for Windows JUCE VST3 plugins on Linux.
+#
+# It checks the system, asks what you are installing, runs the vendor installer
+# in the right Wine prefix, applies the right renderer/DXVK fix, and registers
+# the VST3 folder with yabridge.
+#
+# Download and run:
+#   curl -fsSL https://raw.githubusercontent.com/tylorismusic-commits/juce-wine-plugin-setup/main/juce-wine-setup.sh \
+#     -o /tmp/juce-wine-setup.sh
+#   sh /tmp/juce-wine-setup.sh
+set -eu
+
+REPO="${JUCE_WINE_REPO:-https://github.com/tylorismusic-commits/juce-wine-plugin-setup}"
+TOOLS="${XDG_DATA_HOME:-$HOME/.local/share}/juce-wine-setup"
+BSA_PREFIX="${BSA_PREFIX:-$HOME/.wine-bsa}"
+ELOY_PREFIX="${ELOY_PREFIX:-$HOME/.wine-eloy}"
+TYPE=""
+INSTALLER=""
+PREFIX=""
+DRY=0
+NO_DEPS=0
+PATCH=1
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT INT TERM
+
+say()  { printf '\n== %s ==\n' "$*"; }
+die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+ask()  { printf '%s' "$1"; shift; printf ' '; IFS= read -r "$1"; }
+cmd()  { printf '  $ %s\n' "$*"; [ "$DRY" -eq 1 ] || "$@"; }
+
+usage() {
+    cat <<'EOF'
+Usage: juce-wine-setup.sh [options]
+
+Guided setup for Windows JUCE plugins under Wine. With no options it asks
+questions. Non-interactive options:
+
+  --type NAME        bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9
+  --installer PATH   vendor .exe/.msi installer (or a folder containing one)
+  --prefix PATH      override the Wine prefix
+  --no-patch         do not apply the JUCE software-renderer patch
+  --no-deps          do not install system packages
+  --dry-run          print what would happen
+  -h, --help         this help
+
+Types:
+  bsa        Black Salt Audio plugin installer (patched Wine, ~/.wine-bsa)
+  audioloom  AudioLoom/Moonbase JUCE 8 (system Wine, software patch)
+  eventide   Eventide JUCE 8 (system Wine, software patch)
+  drumforge  Drumforge JUCE 8 (system Wine, software patch)
+  eloy       Eloy Drums JUCE 9 (system Wine + DXVK 2.7.1)
+  juce8      other JUCE 8 (system Wine, software patch)
+  juce9      other newer JUCE (system Wine, no patch)
+
+Docs: README.md, WINE-D2D.md, BSA-INSTALLERS.md, ELOY.md.
+EOF
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --type) TYPE="${2:?--type needs a value}"; shift ;;
+        --installer) INSTALLER="${2:?--installer needs a path}"; shift ;;
+        --prefix) PREFIX="${2:?--prefix needs a path}"; shift ;;
+        --no-patch) PATCH=0 ;;
+        --no-deps) NO_DEPS=1 ;;
+        --dry-run) DRY=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *) die "unknown option: $1 (try --help)" ;;
+    esac
+    shift
+done
+
+# ---------------------------------------------------------------- distro/pkgs
+PM=""
+command -v pacman >/dev/null 2>&1 && PM=pacman
+[ -z "$PM" ] && command -v dnf >/dev/null 2>&1 && PM=dnf
+[ -z "$PM" ] && command -v apt-get >/dev/null 2>&1 && PM=apt
+
+pkgs_for_pm() {
+    case "$PM" in
+        pacman) echo "wine-staging winetricks cabextract p7zip curl tar xz zstd python python-xlib python-dbus python-gobject openssl xdg-utils" ;;
+        dnf)    echo "wine winetricks cabextract p7zip curl tar xz zstd python3 openssl xdg-utils" ;;
+        apt)    echo "wine winetricks cabextract p7zip-full curl tar xz-utils zstd python3 python3-xlib python3-dbus python3-gobject openssl xdg-utils" ;;
+        *)      echo "" ;;
+    esac
+}
+
+install_packages() {
+    pkgs="$(pkgs_for_pm)"
+    [ -n "$pkgs" ] || return 0
+    say "Installing system packages"
+    case "$PM" in
+        pacman) cmd sudo pacman -S --needed --noconfirm $pkgs ;;
+        dnf)    cmd sudo dnf install -y $pkgs ;;
+        apt)    cmd sudo apt-get update; cmd sudo apt-get install -y $pkgs ;;
+    esac
+}
+
+check_base() {
+    missing=""
+    for c in wine winetricks curl tar zstd python3 openssl; do
+        command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
+    done
+    [ -z "$missing" ] && return 0
+    if [ "$NO_DEPS" -eq 1 ]; then
+        die "missing commands:$missing. Install them or rerun without --no-deps."
+    fi
+    install_packages
+    for c in wine winetricks curl tar zstd python3 openssl; do
+        command -v "$c" >/dev/null 2>&1 || die "still missing '$c'. See README.md requirements."
+    done
+}
+
+# ------------------------------------------------------------------- helpers
+ensure_tools() {
+    SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo /tmp)"
+    if [ -f "$SCRIPT_DIR/patch-juce-software.py" ]; then
+        TOOLS="$SCRIPT_DIR"
+        return
+    fi
+    if [ -f "$TOOLS/patch-juce-software.py" ]; then
+        return
+    fi
+    say "Downloading helper scripts"
+    mkdir -p "$TOOLS"
+    if [ "$DRY" -eq 1 ]; then
+        echo "  would download $REPO/archive/refs/heads/main.tar.gz into $TOOLS"
+        return
+    fi
+    curl -fsSL -o "$TMP/repo.tar.gz" "$REPO/archive/refs/heads/main.tar.gz" ||
+        die "could not download helpers from $REPO"
+    tar -xzf "$TMP/repo.tar.gz" -C "$TOOLS" --strip-components=1 ||
+        die "could not extract helpers"
+    [ -f "$TOOLS/patch-juce-software.py" ] || die "helper download incomplete"
+}
+
+ensure_yabridge() {
+    command -v yabridgectl >/dev/null 2>&1 && return 0
+    say "Installing prebuilt yabridge 5.1.1"
+    mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
+    if [ "$DRY" -eq 1 ]; then
+        echo "  would install yabridge into ~/.local/share/yabridge"
+        return 0
+    fi
+    curl -fsSL -o "$TMP/yabridge.tar.gz" \
+        "https://github.com/robbert-vdh/yabridge/releases/download/5.1.1/yabridge-5.1.1.tar.gz"
+    tar -xzf "$TMP/yabridge.tar.gz" -C "$HOME/.local/share"
+    chmod +x "$HOME/.local/share/yabridge/yabridgectl" \
+             "$HOME/.local/share/yabridge/"*.exe \
+             "$HOME/.local/share/yabridge/"*.exe.so 2>/dev/null || true
+    ln -sf "$HOME/.local/share/yabridge/yabridgectl" "$HOME/.local/bin/yabridgectl"
+    export PATH="$HOME/.local/bin:$PATH"
+    command -v yabridgectl >/dev/null 2>&1 || die "yabridge install failed"
+}
+
+new_prefix() {
+    p="$1"
+    if [ -d "$p/drive_c" ]; then
+        return
+    fi
+    say "Creating $p"
+    cmd env WINEPREFIX="$p" WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml=' wineboot -u
+}
+
+ensure_router() {
+    [ -f "$HOME/.local/bin/wine-prefix-router" ] && return
+    mkdir -p "$HOME/.local/bin"
+    [ "$DRY" -eq 1 ] && { echo "  would install ~/.local/bin/wine-prefix-router"; return; }
+    cp -a "$TOOLS/wine-prefix-router" "$HOME/.local/bin/wine-prefix-router"
+    chmod +x "$HOME/.local/bin/wine-prefix-router"
+}
+
+ensure_reaper_wrapper() {
+    mkdir -p "$HOME/.local/bin"
+    [ "$DRY" -eq 1 ] && { echo "  would write ~/.local/bin/reaper"; return; }
+    [ -f "$HOME/.local/bin/reaper" ] && cp -a "$HOME/.local/bin/reaper" "$HOME/.local/bin/reaper.bak.$(date +%s)" 2>/dev/null || true
+    cat > "$HOME/.local/bin/reaper" <<'EOF'
+#!/bin/sh
+export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
+if [ -x "$HOME/.local/bin/wine-prefix-router" ]; then
+    export WINELOADER="$HOME/.local/bin/wine-prefix-router"
+    unset WINESERVER
+fi
+for c in /opt/REAPER/reaper /usr/lib/REAPER/reaper /usr/local/bin/reaper /usr/bin/reaper; do
+    [ -x "$c" ] || continue
+    resolved="$(readlink -f "$c" 2>/dev/null || printf '%s' "$c")"
+    [ "$resolved" = "$HOME/.local/bin/reaper" ] && continue
+    exec "$c" "$@"
+done
+echo "REAPER binary not found" >&2
+exit 1
+EOF
+    chmod +x "$HOME/.local/bin/reaper"
+}
+
+setup_eloy_prefix() {
+    ELOY_PREFIX="${PREFIX:-$ELOY_PREFIX}"
+    if [ ! -d "$ELOY_PREFIX/drive_c" ]; then
+        say "Preparing Eloy prefix (system Wine + DXVK 2.7.1)"
+        if [ "$DRY" -eq 1 ]; then
+            echo "  would run setup-juce-wine-plugins.sh --prefix $ELOY_PREFIX --create --reaper"
+            return
+        fi
+        "$TOOLS/setup-juce-wine-plugins.sh" --prefix "$ELOY_PREFIX" --create --reaper
+    else
+        say "Using existing prefix $ELOY_PREFIX"
+        if [ "$DRY" -eq 0 ]; then
+            "$TOOLS/setup-juce-wine-plugins.sh" --prefix "$ELOY_PREFIX" --reaper >/dev/null 2>&1 || true
+        fi
+    fi
+    ensure_router
+    ensure_reaper_wrapper
+}
+
+setup_bsa_prefix() {
+    BSA_PREFIX="${PREFIX:-$BSA_PREFIX}"
+    say "Preparing BSA prefix (patched Wine)"
+    if [ ! -x "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" ]; then
+        if [ "$DRY" -eq 1 ]; then
+            echo "  would run install-wine-d2d.sh"
+        else
+            "$TOOLS/install-wine-d2d.sh"
+        fi
+    fi
+    new_prefix "$BSA_PREFIX"
+    ensure_router
+    if [ -x "$TOOLS/install-browser-handler.sh" ] && [ "$DRY" -eq 0 ]; then
+        PREFIX="$BSA_PREFIX" "$TOOLS/install-browser-handler.sh" >/dev/null 2>&1 || true
+    fi
+    ensure_reaper_wrapper
+}
+
+# ---------------------------------------------------------------- installer
+find_installer_in() {
+    p="$1"
+    [ -d "$p" ] || return 0
+    find "$p" -maxdepth 2 -type f \( -iname '*.exe' -o -iname '*.msi' \) 2>/dev/null | head -n1
+}
+
+run_installer() {
+    prefix="$1"; winebin="$2"; winepath="$3"; inst="$4"
+    if [ "$DRY" -eq 1 ]; then
+        win="Z:\\path\\$(basename "$inst")"
+    else
+        win="$(WINEPREFIX="$prefix" WINEDEBUG=-all "$winepath" -w "$inst")"
+    fi
+    case "$inst" in
+        *.msi|*.MSI)
+            say "Running MSI installer"
+            cmd env WINEPREFIX="$prefix" DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True" \
+                "$winebin" msiexec /i "$win"
+            ;;
+        *)
+            say "Running installer: $(basename "$inst")"
+            cmd env WINEPREFIX="$prefix" DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True" \
+                "$winebin" "$win"
+            ;;
+    esac
+}
+
+PATCHED_INSTALLER=""
+patch_bsa_installer() {
+    inst="$1"
+    PATCHED_INSTALLER="$inst"
+    case "$inst" in *.msi|*.MSI) return ;; esac
+    if grep -aq 'JUCE v8\.' "$inst" 2>/dev/null; then
+        printf 'Installer is JUCE 8; patching it to software rendering\n' >&2
+        cp -a "$inst" "$TMP/patched-installer.exe"
+        if [ "$DRY" -eq 1 ]; then
+            printf '  would patch %s\n' "$TMP/patched-installer.exe" >&2
+        else
+            if ! python3 "$TOOLS/patch-juce-software.py" "$TMP/patched-installer.exe" --apply >/dev/null 2>&1; then
+                printf 'Patch failed; using original installer\n' >&2
+                return
+            fi
+        fi
+        PATCHED_INSTALLER="$TMP/patched-installer.exe"
+    fi
+}
+
+patch_new_plugins() {
+    prefix="$1"; since="$2"
+    vst="$prefix/drive_c/Program Files/Common Files/VST3"
+    [ -d "$vst" ] || return 0
+    say "Checking newly installed JUCE plugins for the software renderer patch"
+    find "$vst" -type f -cnewer "$since" \( -iname '*.vst3' -o -iname '*.dll' \) 2>/dev/null |
+    while IFS= read -r f; do
+        [ -e "$f.orig" ] && continue
+        out="$(python3 "$TOOLS/patch-juce-software.py" "$f" 2>&1 || true)"
+        case "$out" in
+            *"table file:"*)
+                echo "  patching $(basename "$f")"
+                [ "$DRY" -eq 1 ] || python3 "$TOOLS/patch-juce-software.py" "$f" --apply >/dev/null 2>&1 || true
+                ;;
+        esac
+    done
+}
+
+sync_prefix() {
+    prefix="$1"
+    command -v yabridgectl >/dev/null 2>&1 || { echo "yabridgectl missing; run yabridgectl sync later." >&2; return; }
+    dir="$prefix/drive_c/Program Files/Common Files/VST3"
+    [ -d "$dir" ] || return 0
+    say "Registering plugins with yabridge"
+    cmd yabridgectl add "$dir" 2>/dev/null || true
+    cmd yabridgectl sync || true
+}
+
+# ------------------------------------------------------------------- values
+category_name() {
+    case "$1" in
+        bsa) echo "Black Salt Audio plugin" ;;
+        audioloom) echo "AudioLoom/Moonbase JUCE 8" ;;
+        eventide) echo "Eventide JUCE 8" ;;
+        drumforge) echo "Drumforge JUCE 8" ;;
+        eloy) echo "Eloy Drums (JUCE 9)" ;;
+        juce8) echo "other JUCE 8" ;;
+        juce9) echo "other newer JUCE" ;;
+        *) echo "" ;;
+    esac
+}
+
+if [ -z "$TYPE" ]; then
+    cat <<'EOF'
+What are you installing?
+
+  1) Black Salt Audio plugin (Mix Bus, Clipper, CR-1, Silencer, ...)
+  2) AudioLoom / Moonbase JUCE 8 (Zenbox, Temperance, ...)
+  3) Eventide JUCE 8
+  4) Drumforge JUCE 8
+  5) Eloy Drums (JUCE 9)
+  6) Another JUCE 8 plugin
+  7) Another newer JUCE plugin
+
+  8) Black Salt Audio Hub setup (guide only)
+EOF
+    ask "Choice [1-8]:" choice
+    case "$choice" in
+        1) TYPE=bsa ;;
+        2) TYPE=audioloom ;;
+        3) TYPE=eventide ;;
+        4) TYPE=drumforge ;;
+        5) TYPE=eloy ;;
+        6) TYPE=juce8 ;;
+        7) TYPE=juce9 ;;
+        8)
+            cat <<'EOF'
+The Hub is not installed by this wizard. Use:
+  - FEDORA.md / ARCH.md for a portable bundle, or
+  - FROM-SCRATCH.md to build it from your own BSA Hub installer.
+EOF
+            exit 0 ;;
+        *) die "invalid choice" ;;
+    esac
+fi
+
+case "$TYPE" in
+    bsa|audioloom|eventide|drumforge|eloy|juce8|juce9) ;;
+    *) die "unknown --type '$TYPE' (try --help)" ;;
+esac
+
+if [ -z "$INSTALLER" ]; then
+    ask "Path to the Windows installer (.exe/.msi):" INSTALLER
+fi
+# strip quotes pasted into the prompt
+case "$INSTALLER" in
+    \"*\") INSTALLER="${INSTALLER#\"}"; INSTALLER="${INSTALLER%\"}" ;;
+    \'*\') INSTALLER="${INSTALLER#\'}"; INSTALLER="${INSTALLER%\'}" ;;
+esac
+
+if [ -d "$INSTALLER" ]; then
+    found="$(find_installer_in "$INSTALLER")"
+    [ -n "$found" ] || die "no .exe or .msi found in $INSTALLER"
+    echo "Using installer inside folder: $found"
+    INSTALLER="$found"
+fi
+[ -f "$INSTALLER" ] || die "installer not found: $INSTALLER"
+
+say "Setup plan"
+echo "  category:  $(category_name "$TYPE")"
+echo "  installer: $INSTALLER"
+case "$TYPE" in
+    bsa) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
+    *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
+esac
+echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
+
+if [ "$DRY" -eq 1 ]; then
+    echo "  (dry run; no changes)"
+fi
+
+# -------------------------------------------------------------------- checks
+check_base
+ensure_tools
+ensure_yabridge
+
+case "$TYPE" in
+    bsa)
+        [ -z "$PREFIX" ] && PREFIX="$BSA_PREFIX"
+        setup_bsa_prefix
+        patch_bsa_installer "$INSTALLER"
+        run_installer "$PREFIX" "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" \
+            "$HOME/.local/share/wine-d2d1-dcomp/bin/winepath" "$PATCHED_INSTALLER"
+        sync_prefix "$PREFIX"
+        cat <<EOF
+
+Done. If the BSA Hub is installed, restart it so it detects and activates
+the product, then run:
+
+  ~/.local/bin/run-bsa-hub.sh
+  bsa-sync
+
+If the installer failed with -1073741819, see BSA-INSTALLERS.md.
+EOF
+        ;;
+    eloy)
+        [ -z "$PREFIX" ] && PREFIX="$ELOY_PREFIX"
+        setup_eloy_prefix
+        run_installer "$PREFIX" wine winepath "$INSTALLER"
+        sync_prefix "$PREFIX"
+        cat <<EOF
+
+Done. Eloy content belongs here:
+
+  $PREFIX/drive_c/users/Public/Documents/Bogren/Eloy Drums
+
+Let the installer/downloader fetch the CasaGrande content, or copy an existing
+content folder there. Activate with your Bogren account, then launch REAPER
+with ~/.local/bin/reaper. See ELOY.md.
+EOF
+        ;;
+    *)
+        [ -z "$PREFIX" ] && PREFIX="$ELOY_PREFIX"
+        setup_eloy_prefix
+        MARK="$TMP/install.marker"
+        touch "$MARK"
+        run_installer "$PREFIX" wine winepath "$INSTALLER"
+        if [ "$PATCH" -eq 1 ]; then
+            patch_new_plugins "$PREFIX" "$MARK"
+        fi
+        sync_prefix "$PREFIX"
+        cat <<EOF
+
+Done. Launch REAPER with ~/.local/bin/reaper.
+If the plugin GUI is still blank or ignores clicks, see HOW-IT-WORKS.md.
+EOF
+        ;;
+esac
+
+echo
+echo "Logs and next steps: README.md"

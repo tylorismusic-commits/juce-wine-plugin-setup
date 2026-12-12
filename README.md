@@ -21,6 +21,7 @@ It also contains the tested fixes for:
 
 | Situation | Read |
 | --- | --- |
+| **I want a guided installer that asks questions** | **[WIZARD.md](WIZARD.md)** — `curl` + run |
 | Installing BSA plugins/Hub from scratch | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** |
 | Using a portable bundle someone built for you (Fedora 44/45) | **[FEDORA.md](FEDORA.md)** |
 | Using a portable bundle on Arch | **[ARCH.md](ARCH.md)** |
@@ -59,6 +60,7 @@ automatically uses the prefix containing each VST3.
 
 | File | What it covers |
 | --- | --- |
+| **[WIZARD.md](WIZARD.md)** | One interactive script: checks the system, asks what you install, picks prefix/Wine/patch |
 | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** | Build the patched setup using your own BSA Hub installer |
 | **[FEDORA.md](FEDORA.md)** | Portable bundle and install steps on Fedora 44/45 |
 | **[ARCH.md](ARCH.md)** | Arch packages, reference versions, manual setup |
@@ -75,6 +77,7 @@ automatically uses the prefix containing each VST3.
 
 | Script | What it does |
 | --- | --- |
+| `juce-wine-setup.sh` | Guided installer for BSA, AudioLoom, Eventide, Drumforge, Eloy, generic JUCE |
 | `install-bsa-arch.sh` | One-command BSA setup on Arch from a portable bundle |
 | `install-bsa-fedora.sh` | One-command BSA setup on Fedora from a portable bundle |
 | `install-eloy-fedora.sh` | Creates the Eloy prefix, installs DXVK, optionally runs the MSI |
@@ -96,6 +99,14 @@ automatically uses the prefix containing each VST3.
 Each script prints what it is doing. Run `./script.sh --help` where supported.
 
 ## Quick commands
+
+**Guided (any supported plugin):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/tylorismusic-commits/juce-wine-plugin-setup/main/juce-wine-setup.sh \
+  -o /tmp/juce-wine-setup.sh
+sh /tmp/juce-wine-setup.sh
+```
 
 **BSA on Fedora/Arch from a bundle:**
 
@@ -155,6 +166,7 @@ command output and the `wine version` line when asking for help.
 ```text
 .
 ├── README.md                 ← this index
+├── WIZARD.md                 ← guided installer
 ├── FROM-SCRATCH.md           ← build with your own Hub installer
 ├── FEDORA.md                 ← Fedora bundle and install
 ├── ARCH.md                   ← Arch reference setup
@@ -168,6 +180,7 @@ command output and the `wine version` line when asking for help.
 ├── docs/
 │   ├── SCREENSHOTS.md
 │   └── screenshots/
+├── juce-wine-setup.sh
 ├── install-bsa-arch.sh
 ├── install-bsa-fedora.sh
 ├── install-eloy-fedora.sh
