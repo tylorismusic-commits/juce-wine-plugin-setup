@@ -82,7 +82,6 @@ wrap_daw() {
 export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
 if [ -x "$HOME/.local/bin/wine-prefix-router" ]; then
     export WINELOADER="$HOME/.local/bin/wine-prefix-router"
-    unset WINESERVER
 fi
 exec "$real" "\$@"
 EOF

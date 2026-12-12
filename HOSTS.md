@@ -61,7 +61,6 @@ cat > ~/.local/bin/ardour <<'EOF'
 export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
 if [ -x "$HOME/.local/bin/wine-prefix-router" ]; then
     export WINELOADER="$HOME/.local/bin/wine-prefix-router"
-    unset WINESERVER
 fi
 exec /usr/bin/ardour9 "$@"
 EOF

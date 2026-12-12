@@ -214,7 +214,6 @@ ensure_reaper_wrapper() {
 export DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
 if [ -x "$HOME/.local/bin/wine-prefix-router" ]; then
     export WINELOADER="$HOME/.local/bin/wine-prefix-router"
-    unset WINESERVER
 fi
 for c in /opt/REAPER/reaper /usr/lib/REAPER/reaper /usr/local/bin/reaper /usr/bin/reaper; do
     [ -x "$c" ] || continue
