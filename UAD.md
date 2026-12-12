@@ -82,6 +82,21 @@ yabridgectl sync
 `uad-install-captured.sh` now removes an existing VST3 before copying, so
 re-running it cannot create nested bundles.
 
+## Why some plugins still say License Missing
+
+A clean remove + re-download of the 610 collection did **not** change its
+License Missing state, and `~/.wine-slate` has no UAD auths either. The license
+is not in either PACE/iLok database, so moving prefixes cannot fix it.
+
+- `~/.wine` PACE has the Pultec license (activated through UA Connect).
+- `.wine-slate` has 47 auths but none UAD.
+- "Free" UAD plugins still need to be claimed/activated on the UA account that
+  owns them. `Manage License` only reports the iLok/ILM activation message when
+  there is no entitlement.
+
+Once the entitlement appears in UA Connect, `uad-watch-install.sh` handles the
+download/components.
+
 ## Status
 
 | Plugin | Result |
