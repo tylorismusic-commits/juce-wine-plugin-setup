@@ -254,7 +254,17 @@ export DXVK_STATE_CACHE_PATH="${DXVK_STATE_CACHE_PATH:-$HOME/.cache/dxvk}"
 if [ -x "$HOME/.local/bin/wine-prefix-router" ]; then
     export WINELOADER="$HOME/.local/bin/wine-prefix-router"
 fi
-for c in /usr/lib/REAPER/reaper /usr/bin/reaper /usr/local/bin/reaper /opt/REAPER/reaper; do
+# Prefer a distro package if one is installed, then fall back to a manual
+# install. REAPER_BIN overrides detection for a custom location.
+if [ -n "${REAPER_BIN:-}" ] && [ -x "$REAPER_BIN" ]; then
+    resolved="$(readlink -f "$REAPER_BIN" 2>/dev/null || printf '%s' "$REAPER_BIN")"
+    [ "$resolved" = "$HOME/.local/bin/reaper" ] || exec "$REAPER_BIN" "$@"
+fi
+for c in /usr/lib/REAPER/reaper /usr/bin/reaper /usr/local/bin/reaper \
+         /usr/local/REAPER/reaper /opt/REAPER/reaper \
+         "$HOME/REAPER/reaper" "$HOME/reaper/reaper" \
+         "$HOME/.local/REAPER/reaper" "$HOME/opt/REAPER/reaper"; do
+    [ -n "$c" ] || continue
     [ -x "$c" ] || continue
     resolved="$(readlink -f "$c" 2>/dev/null || printf '%s' "$c")"
     [ "$resolved" = "$HOME/.local/bin/reaper" ] && continue

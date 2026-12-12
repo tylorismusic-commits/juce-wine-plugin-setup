@@ -47,6 +47,13 @@ WINELOADER=~/.local/bin/wine-prefix-router
 
 and then starts the real REAPER binary.
 
+The wrapper prefers a distro package if one is installed
+(`/usr/lib/REAPER/reaper`, `/usr/bin/reaper`), then falls back to manual
+locations (`/opt/REAPER/reaper`, `~/REAPER/reaper`, and similar). This matters
+on Fedora, where REAPER is usually a manual install, and on Arch, where the
+package may coexist with an older `/opt` copy. Set `REAPER_BIN=/path/to/reaper`
+to force a specific binary.
+
 - **AudioLoom/Eventide/Drumforge/Eloy** use system Wine, so they only need
   `DXVK_CONFIG`. If that variable is already in the desktop session, launching
   REAPER directly works.
