@@ -123,6 +123,36 @@ WINEPREFIX="$HOME/.wine" wine \
 
 You should see your AuthChains.
 
+## iLok Cloud licenses
+
+Cloud licenses (commonly Slate Digital and JST) are **not** in `auths` until the
+machine has an open iLok Cloud session. The plugin will hang while PACE waits
+for the cloud authorization.
+
+Check and open it from the same prefix:
+
+```bash
+WINEPREFIX="$HOME/.wine" wine \
+  "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe" cloud --status
+
+# Opens the session for this machine. Run it yourself; it takes your account.
+WINEPREFIX="$HOME/.wine" wine \
+  "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe" cloud --open \
+  --account 'YOUR_ILOK_ID' --password 'YOUR_PASSWORD'
+
+WINEPREFIX="$HOME/.wine" wine \
+  "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe" auths |
+  grep -iE 'slate|howard|benson|jst'
+```
+
+`cloud --status` must say `Open` before the plugin is loaded. The iLok License
+Manager GUI does the same thing (Cloud tab / Open Cloud Session). A closed
+session plus a cloud license is the most common cause of a Slate/JST hang.
+
+The plugin host does not need a special environment: yabridge sets
+`WINEPREFIX` per plugin, so a Slate plugin in `~/.wine` reaches the same
+`LDSvc.exe` and the same cloud session as `iloktool`.
+
 ## Verify with a licensed plugin before blaming Wine
 
 If a licensed plugin loads but another does not, compare the license list.

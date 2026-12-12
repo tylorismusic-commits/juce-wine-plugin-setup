@@ -102,6 +102,13 @@ if [ -f "$ILOKTOOL" ]; then
         say "!! PACE says the local database needs repair."
         say "   Open iLok License Manager in this prefix and wait for 'Operation in progress'."
     fi
+    CLOUD="$(WINEPREFIX="$PREFIX" timeout 20 wine "$ILOKTOOL" cloud --status </dev/null 2>&1 | tail -n1)"
+    say "iLok Cloud:   ${CLOUD:-unknown}"
+    if printf '%s' "$CLOUD" | grep -qi 'closed'; then
+        say "!! Cloud session is closed. Cloud licenses (often Slate/JST) will not"
+        say "   appear in auths and the plugin will hang. Open it with:"
+        say "   WINEPREFIX=\"$PREFIX\" wine \"$ILOKTOOL\" cloud --open --account ID --password PASS"
+    fi
     N="$(printf '%s\n' "$OUT" | grep -c '^[[:space:]]*authId')"
     say "auth entries: $N"
     printf '%s\n' "$OUT" | sed -n 's/.*authId *= *//p' | sed 's/^/  /' | head -40
