@@ -16,7 +16,7 @@ This repo also carries the verified fix for **Black Salt Audio Hub** and its
 | Replicate on another PC using **my own Hub installer** | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** |
 | Fix **BSA plugins** already installed here | **[WINE-D2D.md](WINE-D2D.md)**, then `./setup-bsa-prefix.sh` |
 | Fix the **BSA Hub white window** | **[HUB.md](HUB.md)** |
-| Fix a **BSA/JUCE installer** that crashes | **[WINE-D2D.md](WINE-D2D.md)**, **[INSTALLERS.md](INSTALLERS.md)** |
+| Fix a **BSA/JUCE installer** that crashes (`-1073741819`) | **[BSA-INSTALLERS.md](BSA-INSTALLERS.md)** |
 | Set up **Eloy Drums** (JUCE 9, separate prefix) | **[ELOY.md](ELOY.md)** |
 | Fix a **generic JUCE plugin** (Zenbox, Temperance, Blackhole…) | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** |
 | Put a **Wine tray icon in a Wayland bar** | **[TRAY.md](TRAY.md)** |
@@ -41,6 +41,7 @@ More, including Zenbox and a fresh-prefix sign-in test:
 | **[FEDORA.md](FEDORA.md)** | Portable bundle, Fedora 44/45 install, USB/private GitHub download, troubleshooting | Moving to another PC |
 | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** | Rebuilding the Hub from your own official BSA installer | Someone else wants to replicate |
 | **[WINE-D2D.md](WINE-D2D.md)** | Why BSA needs the d2d1/dcomp-patched Wine, `.wine-bsa` layout, verification | Mix Bus glitches or Clipper/CR-1 won't open |
+| **[BSA-INSTALLERS.md](BSA-INSTALLERS.md)** | Patching JUCE 8.0.0 installers that crash with `-1073741819` | Silencer/Low Control/Instinct installs fail |
 | **[HUB.md](HUB.md)** | Why the Hub is white, repacking Avalonia, signing the install helper, rebuild/run | Hub blank, or Hub installs fail |
 | **[INSTALLERS.md](INSTALLERS.md)** | Running Windows plugin installers under Wine, click steps, known failures | An installer is blank or crashes |
 | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | Plain-English explanation of DXVK, composition swap chains, browser redirects, focus, per-plugin software patch | You want to understand the fixes |
@@ -62,6 +63,7 @@ More, including Zenbox and a fresh-prefix sign-in test:
 | `wine-prefix-router` | yabridge `WINELOADER` shim: `.wine-bsa` → patched, others → system | installed by the scripts |
 | `install-browser-handler.sh` | Routes Wine http(s) URLs to the Linux browser | `PREFIX=~/.wine-bsa ./install-browser-handler.sh` |
 | `install-eloy-fedora.sh` | Creates `.wine-eloy`, installs DXVK 2.7.1 + VC runtime | `./install-eloy-fedora.sh` |
+| `bsa-auto-install.sh` | Watches Hub downloads, patches JUCE installers, runs headless | `./bsa-auto-install.sh` |
 | `bsa-sync.sh` | Adds the BSA prefix and runs `yabridgectl sync` | `bsa-sync` |
 | `make-bundle.sh` | Builds `juce-wine-bundle.tar.zst` for another PC | `./make-bundle.sh` |
 | `fix-eloy-fonts.sh` | Restores font registrations after a Wine version switch | `./fix-eloy-fonts.sh` |
@@ -157,6 +159,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 ├── WINE-D2D.md               ← patched-Wine prefix for BSA plugins
 ├── HUB.md                    ← repack/sign the BSA Hub
 ├── ELOY.md                   ← Eloy Drums on system Wine
+├── BSA-INSTALLERS.md         ← fix crashing JUCE 8.0.0 installers
 ├── INSTALLERS.md             ← running Windows installers
 ├── HOW-IT-WORKS.md           ← technical explanation
 ├── TRAY.md                   ← XEmbed → SNI tray bridge
@@ -173,6 +176,7 @@ Run `./setup-juce-wine-plugins.sh --help` for all options.
 ├── run-bsa-hub.sh
 ├── wine-prefix-router
 ├── install-browser-handler.sh
+├── bsa-auto-install.sh
 ├── bsa-sync.sh
 ├── make-bundle.sh
 ├── fix-eloy-fonts.sh
