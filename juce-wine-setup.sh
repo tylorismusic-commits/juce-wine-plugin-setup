@@ -36,11 +36,99 @@ ILOK_CLOUD=0
 WINE_BIN=""
 WINE_PATH=""
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT INT TERM
+REPORT_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/juce-wine-setup/reports"
+REPORTED=0
+CURRENT_STEP="startup"
 
-say()  { printf '\n== %s ==\n' "$*"; }
-die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-ask()  { printf '%s' "$1"; shift; printf ' '; IFS= read -r "$1"; }
+# Write a support report without leaking passwords or license data.
+make_report() (
+    set +e
+    note="$*"
+    mkdir -p "$REPORT_DIR"
+    f="$REPORT_DIR/report-$(date +%Y%m%d-%H%M%S).txt"
+    {
+        echo "JUCE/Wine setup report"
+        date -Is
+        echo "note: $note"
+        echo "step: $CURRENT_STEP"
+        echo "type: $TYPE"
+        echo "prefix: ${PREFIX:-<unset>}"
+        echo "installer: ${INSTALLER:-<none>}"
+        echo "license installer: ${LICENSE_INSTALLER:-<none>}"
+        echo
+        echo "== system =="
+        uname -a
+        cat /etc/os-release 2>/dev/null
+        echo "session: ${XDG_SESSION_TYPE:-?} ${XDG_CURRENT_DESKTOP:-?} DISPLAY=${DISPLAY:-?} WAYLAND=${WAYLAND_DISPLAY:-?}"
+        echo
+        echo "== tools =="
+        for c in wine winetricks yabridgectl cabextract 7z curl tar zstd python3; do
+            printf '%-12s %s\n' "$c" "$(command -v "$c" 2>/dev/null || echo MISSING)"
+        done
+        echo "system wine: $(wine --version 2>&1 | head -n1)"
+        echo "patched wine: $([ -x "$PATCHED_WINE_ROOT/bin/wine" ] && "$PATCHED_WINE_ROOT/bin/wine" --version 2>&1 | head -n1 || echo MISSING)"
+        echo "yabridge: $(yabridgectl --version 2>&1 | head -n1)"
+        echo
+        echo "== prefixes =="
+        for p in "$HOME"/.wine*; do
+            [ -d "$p/drive_c" ] || continue
+            echo "-- $p ($(du -sh "$p" 2>/dev/null | cut -f1))"
+            echo "   winetricks: $(tr '\n' ' ' < "$p/winetricks.log" 2>/dev/null | cut -c1-220)"
+            [ -f "$p/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ] && echo "   PACE/iLok: yes"
+            [ -f "$p/drive_c/Program Files/UA Connect/UA Connect.exe" ] && echo "   UA Connect: yes"
+            [ -f "$p/drive_c/windows/system32/vcruntime140.dll" ] && echo "   VC++ runtime: yes"
+            find "$p/drive_c/Program Files (x86)/Microsoft/EdgeWebView" -name msedgewebview2.exe 2>/dev/null | grep -q . && echo "   WebView2: yes"
+        done
+        echo
+        echo "== services =="
+        systemctl --user status --no-pager wine-plugin-warmup.service 2>&1 | head -n8
+        systemctl --user status --no-pager wine-sni-bridge.service 2>&1 | head -n8
+        echo
+        echo "== logs =="
+        for l in "$HOME/.uad-watch.log" "$HOME/.local/state/wine-plugin-warmup.log" \
+                 "$HOME/.local/state/cradle-hub-handler.log"; do
+            [ -f "$l" ] || continue
+            echo "-- $l"
+            tail -n 40 "$l"
+        done
+        ua_logs="$HOME/.wine-slate/drive_c/users/$USER/AppData/Local/Universal Audio/Logs"
+        [ -d "$ua_logs" ] && { echo "-- latest UA log"; ls -t "$ua_logs"/*.txt 2>/dev/null | head -n1 | xargs -r tail -n 30; }
+        echo
+        echo "== relevant processes =="
+        pgrep -af 'wineserver|PaceLicense|LDSvc|UA Connect|uahelperservice|yabridge-host|wine-sni-bridge' 2>/dev/null | head -n30
+    } >"$f" 2>&1
+    ln -sf "$(basename "$f")" "$REPORT_DIR/latest-report.txt" 2>/dev/null || true
+    echo "Report written: $f" >&2
+)
+
+bug_report_message() {
+    printf '\n' >&2
+    printf '%s\n' "------------------------------------------------------------" >&2
+    printf '%s\n' "Sorry, the setup stopped. If the error above is not a simple" >&2
+    printf '%s\n' "path/typo problem, this may be a setup bug." >&2
+    printf '%s\n' "Please open a bug report and attach the report file:" >&2
+    printf '  %s\n' "$REPORT_DIR/latest-report.txt" >&2
+    printf '  %s/issues/new\n' "$REPO" >&2
+    printf '%s\n' "" >&2
+    printf '%s\n' "The report includes your distro, Wine/yabridge versions, prefixes," >&2
+    printf '%s\n' "services and recent logs. It does not contain passwords or license data." >&2
+    printf '%s\n' "If you cannot attach a file, paste the last 40 lines and the report path." >&2
+    printf '%s\n' "------------------------------------------------------------" >&2
+}
+
+on_exit() {
+    rc=$?
+    if [ "$rc" -ne 0 ] && [ "$REPORTED" -eq 0 ]; then
+        make_report "unexpected failure (exit $rc)"
+        bug_report_message
+    fi
+    rm -rf "$TMP"
+}
+trap on_exit EXIT INT TERM
+
+say()  { CURRENT_STEP="$*"; printf '\n== %s ==\n' "$*"; }
+die()  { printf 'ERROR: %s\n' "$*" >&2; make_report "$*"; REPORTED=1; bug_report_message; exit 1; }
+ask()  { printf '%s' "$1" >&2; shift; printf ' ' >&2; IFS= read -r "$1"; }
 cmd()  { printf '  $ %s\n' "$*"; [ "$DRY" -eq 1 ] || "$@"; }
 
 usage() {
@@ -132,6 +220,7 @@ install_packages() {
     pkgs="$(pkgs_for_pm)"
     [ -n "$pkgs" ] || return 0
     say "Installing system packages"
+    echo "Waiting for the package manager; sudo may ask for your password..."
     case "$PM" in
         pacman) cmd sudo pacman -S --needed --noconfirm $pkgs ;;
         dnf)    cmd sudo dnf install -y $pkgs ;;
@@ -345,6 +434,45 @@ find_installer_in() {
     find "$p" -maxdepth 2 -type f \( -iname '*.exe' -o -iname '*.msi' \) 2>/dev/null | head -n1
 }
 
+installer_label() {
+    case "$TYPE" in
+        studio|uad) echo "UA Connect" ;;
+        ilok) echo "PACE License Support" ;;
+        bsa) echo "Black Salt Audio plugin" ;;
+        eloy) echo "Eloy Drums" ;;
+        audioloom) echo "AudioLoom/Moonbase" ;;
+        eventide) echo "Eventide" ;;
+        drumforge) echo "Drumforge" ;;
+        cradle) echo "Cradle Hub" ;;
+        smart|juce8|juce9) echo "plugin" ;;
+        *) echo "Windows" ;;
+    esac
+}
+
+# If the user points at a folder, show the installers in it and let them choose.
+# No vendor/version filename is assumed.
+choose_installer_in() {
+    dir="$1"; label="$2"
+    list="$TMP/installers.$$"
+    find "$dir" -maxdepth 2 -type f \( -iname '*.exe' -o -iname '*.msi' \) 2>/dev/null | sort > "$list"
+    n="$(wc -l < "$list" | tr -d ' ')"
+    [ "${n:-0}" -gt 0 ] || return 0
+    if [ "$n" -eq 1 ] || [ "$NO_ASK" -eq 1 ]; then
+        if [ "$n" -gt 1 ]; then
+            pref="$(grep -viE 'drivers only|installer cleanup|diagnostic|uninstall|readme' "$list" |                 grep -iE 'setup|install|license.?support|ua.?connect|hub|drum|plugin' | head -n1)"
+            [ -n "$pref" ] && { printf '%s\n' "$pref"; return; }
+        fi
+        head -n1 "$list"
+        return
+    fi
+    echo "Found multiple installers in $dir:" >&2
+    nl -ba "$list" | sed 's/^/  /' >&2
+    ask "Choose the $label installer [1-$n]:" choice
+    case "${choice:-}" in ''|*[!0-9]*) die "invalid installer choice" ;; esac
+    [ "$choice" -ge 1 ] && [ "$choice" -le "$n" ] || die "invalid installer choice"
+    sed -n "${choice}p" "$list"
+}
+
 run_installer() {
     prefix="$1"; winebin="$2"; winepath="$3"; inst="$4"
     if [ "$DRY" -eq 1 ]; then
@@ -355,11 +483,15 @@ run_installer() {
     case "$inst" in
         *.msi|*.MSI)
             say "Running MSI installer"
+            echo "Waiting for the vendor installer to finish; click through its windows."
+            CURRENT_STEP="installer: $(basename "$inst")"
             cmd env WINEPREFIX="$prefix" DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True" \
                 "$winebin" msiexec /i "$win"
             ;;
         *)
             say "Running installer: $(basename "$inst")"
+            echo "Waiting for the vendor installer to finish; click through its windows."
+            CURRENT_STEP="installer: $(basename "$inst")"
             cmd env WINEPREFIX="$prefix" DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True" \
                 "$winebin" "$win"
             ;;
@@ -518,7 +650,7 @@ ensure_slate_prefix() {
     fi
     if [ "$ILOK_CLOUD" -eq 1 ] && [ ! -x "$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ]; then
         echo "WARNING: iLok Cloud selected, but License Support is not installed in $PREFIX." >&2
-        echo "Install License Support 5.10.5 there and open the cloud session (SLATE.md)." >&2
+        echo "Install the current PACE License Support there and open the cloud session (SLATE.md)." >&2
     fi
 }
 
@@ -631,7 +763,7 @@ needs_installer() {
 }
 
 if needs_installer && [ -z "$INSTALLER" ]; then
-    ask "Path to the Windows installer (.exe/.msi):" INSTALLER
+    ask "Provide the location of the $(installer_label) installer (.exe/.msi or folder):" INSTALLER
 elif [ "$TYPE" = uad ] && [ -z "$INSTALLER" ]; then
     echo "UA Connect is already installed in $PREFIX; skipping installer prompt."
 elif [ "$TYPE" = cradle ] && [ -z "$INSTALLER" ]; then
@@ -646,7 +778,7 @@ if [ -n "$INSTALLER" ]; then
     esac
 
     if [ -d "$INSTALLER" ]; then
-        found="$(find_installer_in "$INSTALLER")"
+        found="$(choose_installer_in "$INSTALLER" "$(installer_label)")"
         [ -n "$found" ] || die "no .exe or .msi found in $INSTALLER"
         echo "Using installer inside folder: $found"
         INSTALLER="$found"
@@ -659,7 +791,7 @@ case "$TYPE" in
     ilok|uad|studio)
         if [ -z "$LICENSE_INSTALLER" ] && \
            [ ! -f "$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ]; then
-            ask "Path to PACE License Support installer (blank to skip):" LICENSE_INSTALLER
+            ask "Provide the location of the PACE License Support installer (.exe or folder, blank to skip):" LICENSE_INSTALLER
         fi
         if [ -n "$LICENSE_INSTALLER" ]; then
             case "$LICENSE_INSTALLER" in
@@ -667,7 +799,7 @@ case "$TYPE" in
                 \'*\') LICENSE_INSTALLER="${LICENSE_INSTALLER#\'}"; LICENSE_INSTALLER="${LICENSE_INSTALLER%\'}" ;;
             esac
             if [ -d "$LICENSE_INSTALLER" ]; then
-                found="$(find_installer_in "$LICENSE_INSTALLER")"
+                found="$(choose_installer_in "$LICENSE_INSTALLER" "PACE License Support")"
                 [ -n "$found" ] && LICENSE_INSTALLER="$found"
             fi
             [ -f "$LICENSE_INSTALLER" ] || die "PACE installer not found: $LICENSE_INSTALLER"
@@ -939,6 +1071,7 @@ open_ilok_cloud() {
         cloud --open --account "$acct" --password "$pass" || true
     unset pass
     echo
+    echo "WAITING: iLok Cloud session..."
     echo "Cloud status:"
     env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" "$ILOKTOOL" \
         cloud --status 2>/dev/null | tail -n 3 || true
@@ -959,8 +1092,8 @@ install_ilok() {
             "$PATCHED_WINE_ROOT/bin/winepath" "$LICENSE_INSTALLER"
     elif [ ! -f "$ILOKTOOL" ]; then
         echo "WARNING: PACE License Support is not installed in $PREFIX." >&2
-        echo "Download License Support 5.10.5 from iLok.com and rerun:" >&2
-        echo "  $0 --type ilok --license-installer '/path/to/License Support Win64.exe'" >&2
+        echo "Download the current PACE License Support from iLok.com and rerun:" >&2
+        echo "  $0 --type ilok --license-installer '/path/to/installer.exe'" >&2
     else
         say "PACE License Support is already installed"
     fi
@@ -979,10 +1112,11 @@ install_ilok() {
     if [ -f "$ILM" ] && [ "$DRY" -eq 0 ]; then
         setsid env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" "$ILM" \
             >/tmp/ilok-manager.log 2>&1 </dev/null &
-        echo "iLok License Manager launched; sign in and let it repair the database."
+        echo "iLok License Manager launched."
+        echo "WAITING: sign in to iLok and let the database repair finish."
     fi
     if [ "$DRY" -eq 0 ] && [ "$NO_ASK" -eq 0 ] && [ -t 0 ]; then
-        printf 'Press Enter when iLok is signed in and the database repair has finished... '
+        printf 'Press Enter when iLok sign-in and the database repair are finished... '
         IFS= read -r _
     fi
     if [ "$CLOUD_OPEN" -eq 1 ]; then
@@ -1060,6 +1194,7 @@ install_uad() {
                 "C:\\Program Files\\UA Connect\\UA Connect.exe" \
                 >/tmp/uad-uaconnect.log 2>&1 </dev/null &
             echo "UA Connect launched."
+            echo "WAITING: sign in to UA Connect, then click Download / Download All."
         fi
     else
         echo "  would start uad-watch-install.sh and UA Connect"
@@ -1138,7 +1273,7 @@ EOM
 Next:
   1. Start Native Access from your app menu, or run:
        native-access
-  2. Sign in and install Kontakt 8 and your libraries.
+  2. WAITING: sign in to Native Access, then install Kontakt 8 and your libraries.
   3. Use yabridge's Wine-10 development build for Kontakt 8.
   4. Rescan VST3 in the DAW.
 
@@ -1167,6 +1302,7 @@ install_cradle() {
 
 Cradle / GGD:
   1. Open Cradle Hub and sign in.
+     WAITING: complete the browser sign-in so Cradle/GGD can authorize.
   2. Install/authorize your Cradle or GGD products.
   3. If the browser does not return to the Hub, test the handler:
        xdg-open 'app.cradle://auth?test=1'
@@ -1183,8 +1319,8 @@ Slate / JST / cloud iLok checklist
 
 Prefix: $PREFIX (patched D2D Wine)
 
-  1. Install PACE 5.10.5 there:
-       $0 --type ilok --license-installer '/path/to/License Support Win64.exe'
+  1. Install the current PACE License Support there:
+       $0 --type ilok --license-installer '/path/to/installer.exe'
   2. Open one iLok Cloud session (one per machine):
        WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \\
          "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe" cloud --status

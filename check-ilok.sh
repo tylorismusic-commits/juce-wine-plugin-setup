@@ -105,7 +105,7 @@ if [ -f "$ILOKTOOL" ]; then
     RC=$?
     if [ "$RC" -ne 0 ] || { ! printf '%s' "$OUT" | grep -q 'AuthChain\|eInvalidDatabaseMachineBindings\|Number of'; }; then
         say "!! PACE daemon did not respond (timeout/exit $RC)."
-        say "   See PACE-ILOK.md: install License Support 5.10.5, then open"
+        say "   See PACE-ILOK.md: install the current License Support, then open"
         say "   iLok License Manager once to rebuild the bindings."
     fi
     if printf '%s' "$OUT" | grep -q 'eInvalidDatabaseMachineBindings'; then

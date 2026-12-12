@@ -5,7 +5,10 @@ plugin studio on Linux. It checks the machine, asks what you want to do, then
 chooses the right Wine prefix, Wine build, DXVK/renderer patch, licensing step,
 and yabridge settings.
 
-It is safe to run repeatedly. It does not delete existing prefixes.
+It is safe to run repeatedly. It does not delete existing prefixes. Installer
+prompts accept the **current vendor build**; no version or filename is assumed.
+If you point at a folder with several `.exe` files, it lists them and asks which
+one to use.
 
 ## Run it
 
@@ -192,6 +195,18 @@ changes only; see [OPTIMIZE.md](OPTIMIZE.md).
   blaming yabridge.
 - UAD "License Missing" means the account does not own the product. The
   component watcher cannot create an entitlement.
+
+## If it fails
+
+The wizard writes a support report and prints a polite request to open a bug
+report with the file attached:
+
+```text
+~/.local/state/juce-wine-setup/reports/latest-report.txt
+```
+
+The report contains the distro, Wine/yabridge versions, prefixes, services and
+recent logs, but no passwords or license data.
 
 ## Logs
 

@@ -256,8 +256,15 @@ grep -E "wine prefix|wine version|stack overflow|Unhandled|dcomp|d2d" ~/reaper.l
 readlink ~/.vst3/yabridge/PluginName.vst3/Contents/x86_64-win/PluginName.vst3
 ```
 
-If a plugin still fails, check the matching document above and include the
-command output and the `wine version` line when asking for help.
+If the wizard itself fails, it writes a support report automatically:
+
+```text
+~/.local/state/juce-wine-setup/reports/report-YYYYMMDD-HHMMSS.txt
+```
+
+Attach that file when asking for help. It contains versions, prefixes, services
+and recent logs, but no passwords or license data. Installer prompts accept the
+current vendor build; the wizard does not pin installer versions.
 
 ## Requirements
 

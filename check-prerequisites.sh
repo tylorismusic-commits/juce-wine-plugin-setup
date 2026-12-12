@@ -58,6 +58,7 @@ install_pkgs() {
     [ -n "$p" ] || { warn "no supported package manager; install manually"; return 0; }
     [ "$DRY" -eq 1 ] && { say "would install: $p"; return 0; }
     say "Installing system packages with $PM"
+    say "Waiting for the package manager (sudo may ask for your password)..."
     case "$PM" in
         pacman) sudo pacman -S --needed --noconfirm $p ;;
         dnf) sudo dnf install -y $p ;;
@@ -119,7 +120,7 @@ prefix_report() {
 }
 
 prefix_report "$HOME/.wine" "~/.wine (system Wine: misc, Cradle/GGD, Soundtoys)" "system" "corefonts, vcrun2022, dotnet48 (some apps)"
-prefix_report "$HOME/.wine-slate" "~/.wine-slate (patched: Slate/JST/UAD/Eventide)" "patched" "PACE 5.10.5, WebView2, VC++ runtime"
+prefix_report "$HOME/.wine-slate" "~/.wine-slate (patched: Slate/JST/UAD/Eventide)" "patched" "current PACE License Support (5.10.5 tested), WebView2, VC++ runtime"
 prefix_report "$HOME/.wine-bsa" "~/.wine-bsa (patched: BSA Hub/plugins)" "patched" "BSA Hub, VC++ runtime, fonts"
 prefix_report "$HOME/.wine-eloy" "~/.wine-eloy (system + DXVK: Eloy/AudioLoom/Drumforge)" "system" "DXVK 2.7.1, vcrun2022"
 prefix_report "$HOME/.wine-ni" "~/.wine-ni (ni-wine: Kontakt 8)" "ni-wine" "ni-wine, vcrun2022"
@@ -193,14 +194,17 @@ if [ -d "$HOME/.wine-eloy" ]; then
 fi
 if [ "$FIX" -eq 1 ]; then
     if [ -d "$HOME/.wine" ] && ask_yes "Install corefonts + vcrun2022 in ~/.wine?"; then
+        say "Waiting for winetricks in ~/.wine..."
         [ "$DRY" -eq 1 ] || WINEPREFIX="$HOME/.wine" winetricks -q corefonts vcrun2022 || true
     fi
     if [ -d "$HOME/.wine-eloy" ] && ! grep -qx 'dxvk2071' "$HOME/.wine-eloy/winetricks.log" 2>/dev/null; then
         if ask_yes "Install DXVK 2.7.1 in ~/.wine-eloy?"; then
+            say "Waiting for winetricks (DXVK) in ~/.wine-eloy..."
             [ "$DRY" -eq 1 ] || WINEPREFIX="$HOME/.wine-eloy" winetricks -q dxvk2071 || true
         fi
     fi
     if [ -d "$HOME/.wine-eloy" ] && ask_yes "Install vcrun2022 in ~/.wine-eloy?"; then
+        say "Waiting for winetricks (VC++) in ~/.wine-eloy..."
         [ "$DRY" -eq 1 ] || WINEPREFIX="$HOME/.wine-eloy" winetricks -q vcrun2022 || true
     fi
 fi

@@ -46,7 +46,8 @@ with `./install-yabridge-groups.sh --remove`. See [OPTIMIZE.md](OPTIMIZE.md).
 ## Fresh install (verified)
 
 The **UA Connect 1.11.2** installer works in a clean prefix with the patched
-Wine. This was tested with an empty prefix:
+Wine. That is the tested build; the wizard does not pin the version, so use the
+current installer from UAD. This was tested with an empty prefix:
 
 ```bash
 WINEPREFIX="$HOME/.wine-slate" \
@@ -57,7 +58,7 @@ WINEPREFIX="$HOME/.wine-slate" \
 Result: exit code 0, `Program Files/UA Connect/UA Connect.exe`, and
 `Program Files/Universal Audio/UAHelperService/uahelperservice.exe`. UA Connect
 launched and reported version `1.11.2`. The UA Connect installer does **not**
-install PACE, so install License Support 5.10.5 first.
+install PACE, so install the current PACE License Support first.
 
 PACE's installer is an InstallShield wizard and does **not** honor `/S`. The
 wizard launches it normally; click through the pages. (A silent `/S` attempt
@@ -77,7 +78,7 @@ Both default to `~/.wine-slate` and the patched Wine.
 The wizard:
 
 - creates `~/.wine-slate` if needed
-- installs PACE 5.10.5
+- installs the current PACE License Support
 - installs UA Connect
 - starts `PaceLicenseDServices`
 - starts the component watcher with the correct `WINEPREFIX`
@@ -185,7 +186,7 @@ No Windows copies are required. UA Connect downloads the VST3 and component
 bundles; the watcher works around the missing extractor.
 
 1. Install Wine, yabridgectl/yabridge, and the usual Wine dependencies.
-2. Get **License Support 5.10.5** and the **UA Connect** installer from UAD
+2. Get the current **PACE License Support** and the **UA Connect** installer from UAD
    (the repo does not redistribute either).
 3. Run the wizard:
    ```bash

@@ -67,13 +67,16 @@ For a first studio machine choose:
 1) Studio setup: iLok/PACE, then UAD/UA Connect
 ```
 
-It will ask for two vendor installers:
+It will ask for the location of two vendor installers:
 
-- **PACE License Support 5.10.5** (`License Support Win64.exe`)
-- **UA Connect** (`UA_Connect...exe`)
+- **PACE License Support**
+- **UA Connect**
 
-Both come from the vendor. The wizard installs them into `~/.wine-slate`, starts
-PACE, installs desktop launchers, and sets up the login warm-up.
+Use whatever current installer you downloaded; the wizard does not require a
+specific version or filename. You can point it at the `.exe` or at a folder and
+choose from the list. Both come from the vendor. The wizard installs them into
+`~/.wine-slate`, starts PACE, installs desktop launchers, and sets up the login
+warm-up.
 
 Then, in iLok License Manager:
 
@@ -129,6 +132,18 @@ large unused fonts, and removes stale REAPER company entries.
 | Fix a license hang | **[PACE-ILOK.md](PACE-ILOK.md)** |
 | Fix the tray icon | **[TRAY.md](TRAY.md)** |
 | See every document | **[README.md](README.md#documentation-map)** |
+
+## If something breaks
+
+The wizard writes a support report automatically:
+
+```text
+~/.local/state/juce-wine-setup/reports/report-YYYYMMDD-HHMMSS.txt
+```
+
+It includes the distro, Wine/yabridge versions, prefixes, services, and recent
+logs. Attach that file when asking for help. It does not include passwords or
+license data.
 
 ## If you only remember three things
 

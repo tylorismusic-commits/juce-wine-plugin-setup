@@ -17,7 +17,7 @@ The two failures people hit are **not** yabridge and **not** the router:
   --license-installer "/path/to/License Support Win64.exe"
 ```
 
-This installs PACE 5.10.5 into `~/.wine-slate`, starts the service, runs
+This installs the current PACE License Support into `~/.wine-slate`, starts the service, runs
 `check-ilok.sh`, and opens iLok License Manager. Add `--ilok-cloud-open` to
 offer the cloud sign-in too. `--type studio` continues into UAD afterwards.
 
@@ -79,15 +79,17 @@ not a Wine bug.
 `iloktool list` shows attached iLok dongles. `No attached iLoks found` is
 normal if you use machine activations.
 
-## Known-good stack
+## Tested stack
 
-- PACE **License Support 5.10.5** (`LicenseSupportInstallerWin64_v5.10.5`)
+- PACE **License Support 5.10.5** (tested; use the current vendor build if newer)
 - system Wine
 - iLok License Manager opened once after the install
 
-PACE 5.10.1 hangs under Wine 11.23. 5.10.5 starts and serves licenses.
+PACE 5.10.1 hangs under Wine 11.23. 5.10.5 starts and serves licenses. The
+wizard does not require a specific installer version; point it at whatever
+current `License Support` installer you downloaded.
 
-## Install 5.10.5 reproducibly
+## Install License Support reproducibly
 
 Use the vendor `License Support Win64.exe` (the **setup.exe**, not the MSI).
 The MSI refuses to run directly (`STANDARD_USE_SETUPEXE`).
