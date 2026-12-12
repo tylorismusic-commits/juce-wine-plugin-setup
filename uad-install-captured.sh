@@ -20,8 +20,10 @@ find "$SRC" -name '*.tgz' 2>/dev/null | while IFS= read -r f; do
         case "$name" in
             *.vst3)
                 target="$VST3/$name"
-                if [ -e "$target" ] && [ ! -e "$target.pre-ua-connect" ]; then
-                    mv "$target" "$target.pre-ua-connect"
+                if [ -e "$target" ]; then
+                    bk="$HOME/.local/share/plugin-disabled/uad-pre"
+                    mkdir -p "$bk"
+                    mv "$target" "$bk/$(basename "$target").$(date +%s)"
                 fi
                 cp -a "$top" "$target"
                 echo "VST3:       $name"
@@ -29,7 +31,8 @@ find "$SRC" -name '*.tgz' 2>/dev/null | while IFS= read -r f; do
             algo.bundle|gui.bundle)
                 dest="$PLUGROOT/$plugin.lunacomponent"
                 mkdir -p "$dest"
-                cp -a "$top" "$dest/"
+                rm -rf "$dest/$name"
+                cp -a "$top" "$dest/$name"
                 echo "component:  $name -> $plugin"
                 ;;
         esac

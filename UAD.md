@@ -58,6 +58,26 @@ C:\Program Files\Common Files\Universal Audio\Plug-Ins\....
    - `algo.bundle` / `gui.bundle` → `Common Files/Universal Audio/Plug-Ins/<plugin>.lunacomponent`
 6. Rescan VST3 in the DAW.
 
+## If the UI is blurry or REAPER crashes
+
+Check the yabridge link for a nested copy:
+
+```text
+~/.vst3/yabridge/uaudio_pultec_eqp-1a.vst3/uaudio_pultec_eqp-1a.vst3/Contents/...
+```
+
+That means an older installer run copied the new bundle inside the old one,
+and the DAW is loading the old outer shell without WebView2 resources. Remove
+the link directory and resync:
+
+```bash
+rm -rf ~/.vst3/yabridge/uaudio_pultec_*.vst3
+yabridgectl sync
+```
+
+`uad-install-captured.sh` now removes an existing VST3 before copying, so
+re-running it cannot create nested bundles.
+
 ## Status
 
 | Plugin | Result |
