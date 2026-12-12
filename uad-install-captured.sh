@@ -4,7 +4,10 @@
 # expects. UA Connect's own extractor is missing under Wine.
 set -eu
 SRC="${1:-/tmp/ua-capture}"
-W="${WINEPREFIX:-$HOME/.wine}/drive_c"
+if [ -n "${WINEPREFIX:-}" ]; then UAD_PREFIX="$WINEPREFIX"
+elif [ -d "$HOME/.wine-slate/drive_c" ]; then UAD_PREFIX="$HOME/.wine-slate"
+else UAD_PREFIX="$HOME/.wine"; fi
+W="$UAD_PREFIX/drive_c"
 VST3="$W/Program Files/Common Files/VST3"
 PLUGROOT="$W/Program Files/Common Files/Universal Audio/Plug-Ins"
 [ -d "$SRC" ] || { echo "No capture dir: $SRC" >&2; exit 1; }

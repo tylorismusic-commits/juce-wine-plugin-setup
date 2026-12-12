@@ -27,6 +27,7 @@ NO_DEPS=0
 PATCH=1
 TARGET=""
 NO_ASK=0
+CLOUD_OPEN=0
 NEEDS_D2D=0
 USES_ILOK=0
 ILOK_CLOUD=0
@@ -47,11 +48,13 @@ Usage: juce-wine-setup.sh [options]
 Guided setup for Windows JUCE plugins under Wine. With no options it asks
 questions. Non-interactive options:
 
-  --type NAME        bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9 | smart | uad
+  --type NAME        studio | ilok | uad | native | cradle | bsa | audioloom | eventide |
+                     drumforge | eloy | juce8 | juce9 | smart | diagnose
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
   --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
-  --license-installer PATH  UAD: PACE License Support installer (if not installed)
+  --license-installer PATH  PACE License Support installer (iLok/UAD)
+  --ilok-cloud-open  after iLok setup, offer to open the iLok Cloud session
   --target NAME      smart only: system | d2d | cloud | slate
   --no-ask           smart only: use detection, do not prompt
   --no-patch         do not apply the JUCE software-renderer patch
@@ -60,6 +63,12 @@ questions. Non-interactive options:
   -h, --help         this help
 
 Types:
+  studio     first-time studio setup: iLok/PACE, then UAD/UA Connect
+  ilok       PACE License Support + iLok license checks in ~/.wine-slate
+  uad        UA Connect + PACE + component auto-installer in ~/.wine-slate
+  native     Native Instruments / Kontakt 8 via the ni-wine package
+  cradle     Cradle Hub / GGD browser redirect (app.cradle://)
+  diagnose   print prefix, PACE, yabridge and license status
   bsa        Black Salt Audio plugin installer (patched Wine, ~/.wine-bsa)
   audioloom  AudioLoom/Moonbase JUCE 8 (system Wine, software patch)
   eventide   Eventide JUCE 8 (system Wine, software patch)
@@ -68,9 +77,9 @@ Types:
   juce8      other JUCE 8 (system Wine, software patch)
   juce9      other newer JUCE (system Wine, no patch)
   smart      detect/ask D2D + iLok Cloud, then pick ~/.wine or ~/.wine-slate
-  uad        UA Connect + PACE setup in ~/.wine, with component capture helpers
 
-Docs: README.md, WINE-D2D.md, BSA-INSTALLERS.md, ELOY.md.
+Docs: README.md, STUDIO-SETUP.md, WIZARD.md, UAD.md, KONTAKT.md,
+      CRADLE-GGD.md, PACE-ILOK.md, WINE-D2D.md, BSA-INSTALLERS.md, ELOY.md.
 EOF
 }
 
@@ -81,6 +90,7 @@ while [ $# -gt 0 ]; do
         --content) CONTENT="${2:?--content needs a path}"; shift ;;
         --prefix) PREFIX="${2:?--prefix needs a path}"; shift ;;
         --license-installer) LICENSE_INSTALLER="${2:?--license-installer needs a path}"; shift ;;
+        --ilok-cloud-open|--cloud-open) CLOUD_OPEN=1 ;;
         --target) TARGET="${2:?--target needs a value}"; shift ;;
         --smart|--auto) TYPE=smart ;;
         --no-ask) NO_ASK=1 ;;
@@ -473,7 +483,10 @@ choose_target() {
 }
 
 ensure_slate_prefix() {
-    if [ "$TYPE" != smart ] && [ "$TYPE" != uad ]; then return 0; fi
+    case "$TYPE" in
+        smart|uad|ilok|studio) ;;
+        *) return 0 ;;
+    esac
     if [ "$TYPE" = smart ] && [ "$TARGET" != slate ]; then return 0; fi
     if [ ! -d "$PREFIX/drive_c" ]; then
         say "Creating $PREFIX with patched Wine"
@@ -488,6 +501,12 @@ ensure_slate_prefix() {
 # ------------------------------------------------------------------- values
 category_name() {
     case "$1" in
+        studio) echo "first-time studio setup (iLok/PACE + UAD)" ;;
+        ilok) echo "iLok / PACE licensing" ;;
+        native) echo "Native Instruments / Kontakt 8 (ni-wine)" ;;
+        cradle) echo "Cradle Hub / GGD browser redirect" ;;
+        diagnose) echo "diagnose existing setup" ;;
+        slatehelp) echo "Slate / JST / iLok Cloud help" ;;
         bsa) echo "Black Salt Audio plugin" ;;
         audioloom) echo "AudioLoom/Moonbase JUCE 8" ;;
         eventide) echo "Eventide JUCE 8" ;;
@@ -503,76 +522,143 @@ category_name() {
 
 if [ -z "$TYPE" ]; then
     cat <<'EOF'
-What are you installing?
+What do you want to do?
 
-  1) Black Salt Audio plugin (Mix Bus, Clipper, CR-1, Silencer, ...)
-  2) AudioLoom / Moonbase JUCE 8 (Zenbox, Temperance, ...)
-  3) Eventide JUCE 8
-  4) Drumforge JUCE 8
-  5) Eloy Drums (JUCE 9)
-  6) Another JUCE 8 plugin
-  7) Another newer JUCE plugin
-  8) Black Salt Audio Hub setup (guide only)
-  9) Smart install (D2D / iLok-aware prefix choice)
- 10) UAD / UA Connect + PACE install path
+  FIRST-TIME SETUP
+   1) Studio setup: iLok/PACE, then UAD/UA Connect (recommended)
+   2) iLok/PACE licensing only
+   3) Slate / JST / cloud iLok help
+   4) Kontakt 8 / Native Instruments (ni-wine)
+   5) Cradle Hub / GGD browser redirect
+
+  INSTALL A PLUGIN
+   6) Smart install (D2D / iLok-aware prefix choice)
+   7) UAD / UA Connect only (assumes iLok is set up)
+   8) Black Salt Audio plugin (Mix Bus, Clipper, CR-1, Silencer, ...)
+   9) Eloy Drums (JUCE 9)
+  10) Another JUCE 8 plugin
+  11) Another newer JUCE plugin
+  12) AudioLoom / Moonbase JUCE 8
+  13) Eventide JUCE 8
+  14) Drumforge JUCE 8
+  15) Black Salt Audio Hub setup (guide only)
+
+  FIX / CHECK
+  16) Diagnose my existing setup
 EOF
-    ask "Choice [1-8]:" choice
+    ask "Choice [1-16]:" choice
     case "$choice" in
-        1) TYPE=bsa ;;
-        2) TYPE=audioloom ;;
-        3) TYPE=eventide ;;
-        4) TYPE=drumforge ;;
-        5) TYPE=eloy ;;
-        6) TYPE=juce8 ;;
-        7) TYPE=juce9 ;;
-        9) TYPE=smart ;;
-        10) TYPE=uad ;;
-        8)
+        1) TYPE=studio ;;
+        2) TYPE=ilok ;;
+        3) TYPE=slatehelp ;;
+        4) TYPE=native ;;
+        5) TYPE=cradle ;;
+        6) TYPE=smart ;;
+        7) TYPE=uad ;;
+        8) TYPE=bsa ;;
+        9) TYPE=eloy ;;
+        10) TYPE=juce8 ;;
+        11) TYPE=juce9 ;;
+        12) TYPE=audioloom ;;
+        13) TYPE=eventide ;;
+        14) TYPE=drumforge ;;
+        15)
             cat <<'EOF'
 The Hub is not installed by this wizard. Use:
   - FEDORA.md / ARCH.md for a portable bundle, or
   - FROM-SCRATCH.md to build it from your own BSA Hub installer.
 EOF
             exit 0 ;;
+        16) TYPE=diagnose ;;
         *) die "invalid choice" ;;
     esac
 fi
 
 case "$TYPE" in
-    bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart|uad) ;;
+    studio|ilok|uad|native|cradle|slatehelp|diagnose|bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
     *) die "unknown --type '$TYPE' (try --help)" ;;
 esac
 
-if [ -z "$INSTALLER" ]; then
-    ask "Path to the Windows installer (.exe/.msi):" INSTALLER
-fi
-# strip quotes pasted into the prompt
-case "$INSTALLER" in
-    \"*\") INSTALLER="${INSTALLER#\"}"; INSTALLER="${INSTALLER%\"}" ;;
-    \'*\') INSTALLER="${INSTALLER#\'}"; INSTALLER="${INSTALLER%\'}" ;;
+# Default prefix before the installer prompt so detection sees the right one.
+case "$TYPE" in
+    studio|ilok|uad) [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
+    native)          [ -z "$PREFIX" ] && PREFIX="$HOME/.wine-ni" ;;
+    cradle)          [ -z "$PREFIX" ] && PREFIX="$HOME/.wine" ;;
 esac
 
-if [ -d "$INSTALLER" ]; then
-    found="$(find_installer_in "$INSTALLER")"
-    [ -n "$found" ] || die "no .exe or .msi found in $INSTALLER"
-    echo "Using installer inside folder: $found"
-    INSTALLER="$found"
+needs_installer() {
+    case "$TYPE" in
+        bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) return 0 ;;
+        uad|studio)
+            [ -f "$PREFIX/drive_c/Program Files/UA Connect/UA Connect.exe" ] && return 1
+            return 0 ;;
+        cradle) [ -n "$INSTALLER" ] && return 0; return 1 ;;
+        *) return 1 ;;
+    esac
+}
+
+if needs_installer && [ -z "$INSTALLER" ]; then
+    ask "Path to the Windows installer (.exe/.msi):" INSTALLER
+elif [ "$TYPE" = uad ] && [ -z "$INSTALLER" ]; then
+    echo "UA Connect is already installed in $PREFIX; skipping installer prompt."
+elif [ "$TYPE" = cradle ] && [ -z "$INSTALLER" ]; then
+    echo "Cradle Hub is not being installed now (pass --installer to add it)."
 fi
-[ -f "$INSTALLER" ] || die "installer not found: $INSTALLER"
+
+if [ -n "$INSTALLER" ]; then
+    # strip quotes pasted into the prompt
+    case "$INSTALLER" in
+        \"*\") INSTALLER="${INSTALLER#\"}"; INSTALLER="${INSTALLER%\"}" ;;
+        \'*\') INSTALLER="${INSTALLER#\'}"; INSTALLER="${INSTALLER%\'}" ;;
+    esac
+
+    if [ -d "$INSTALLER" ]; then
+        found="$(find_installer_in "$INSTALLER")"
+        [ -n "$found" ] || die "no .exe or .msi found in $INSTALLER"
+        echo "Using installer inside folder: $found"
+        INSTALLER="$found"
+    fi
+    [ -f "$INSTALLER" ] || die "installer not found: $INSTALLER"
+fi
+
+# PACE is required for iLok/UAD. Ask once, but allow "already installed".
+case "$TYPE" in
+    ilok|uad|studio)
+        if [ -z "$LICENSE_INSTALLER" ] && \
+           [ ! -f "$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ]; then
+            ask "Path to PACE License Support installer (blank to skip):" LICENSE_INSTALLER
+        fi
+        if [ -n "$LICENSE_INSTALLER" ]; then
+            case "$LICENSE_INSTALLER" in
+                \"*\") LICENSE_INSTALLER="${LICENSE_INSTALLER#\"}"; LICENSE_INSTALLER="${LICENSE_INSTALLER%\"}" ;;
+                \'*\') LICENSE_INSTALLER="${LICENSE_INSTALLER#\'}"; LICENSE_INSTALLER="${LICENSE_INSTALLER%\'}" ;;
+            esac
+            if [ -d "$LICENSE_INSTALLER" ]; then
+                found="$(find_installer_in "$LICENSE_INSTALLER")"
+                [ -n "$found" ] && LICENSE_INSTALLER="$found"
+            fi
+            [ -f "$LICENSE_INSTALLER" ] || die "PACE installer not found: $LICENSE_INSTALLER"
+        fi
+        ;;
+esac
 
 choose_target
-if [ "$TYPE" = uad ]; then
-    PATCH=0
-    [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX"
-fi
+case "$TYPE" in
+    studio|ilok|uad) PATCH=0; [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
+    native|cradle|diagnose|slatehelp) PATCH=0 ;;
+esac
 
 say "Setup plan"
 echo "  category:  $(category_name "$TYPE")"
-echo "  installer: $INSTALLER"
+echo "  installer: ${INSTALLER:-<none>}"
+[ -n "$LICENSE_INSTALLER" ] && echo "  PACE:      $LICENSE_INSTALLER"
 case "$TYPE" in
     bsa) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
     smart|eventide) echo "  prefix:    $PREFIX ($([ "$TARGET" = slate ] && echo patched || echo system) Wine)" ;;
-    uad) echo "  prefix:    ${PREFIX:-$SLATE_PREFIX} (patched Wine)" ;;
+    studio|ilok|uad) echo "  prefix:    ${PREFIX:-$SLATE_PREFIX} (patched Wine)" ;;
+    native) echo "  prefix:    ${PREFIX:-$HOME/.wine-ni} (ni-wine)" ;;
+    cradle) echo "  prefix:    ${PREFIX:-$HOME/.wine} (system Wine)" ;;
+    diagnose|slatehelp) echo "  prefix:    all known prefixes" ;;
     *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
 esac
 echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
@@ -597,6 +683,11 @@ preflight_safety() {
         echo "  target:   $target (patched Wine only)"
     else
         target="${PREFIX:-$ELOY_PREFIX}"
+        case "$TYPE" in
+            diagnose|slatehelp)
+                echo "  target:   all known prefixes (read-only)"
+                return 0 ;;
+        esac
         case "${target%/}" in
             "$HOME/.wine-bsa") die "non-BSA plugins must not be installed into .wine-bsa" ;;
         esac
@@ -648,7 +739,7 @@ preflight_safety() {
 }
 
 # -------------------------------------------------------------------- checks
-if [ "$TYPE" != bsa ] && command -v wine >/dev/null 2>&1; then
+if [ "$TYPE" != bsa ] && [ "$TYPE" != uad ] && [ "$TYPE" != ilok ] && [ "$TYPE" != studio ] && [ "$TYPE" != native ] && command -v wine >/dev/null 2>&1; then
     wv="$(wine --version 2>/dev/null | sed -E 's/.*wine-([0-9]+).*/\1/' || echo 0)"
     case "$wv" in ''|*[!0-9]*) wv=0 ;; esac
     if [ "$wv" -lt 10 ]; then
@@ -659,13 +750,328 @@ if [ "$TYPE" != bsa ] && command -v wine >/dev/null 2>&1; then
 fi
 preflight_safety
 check_base
-if [ "$TARGET" = slate ]; then
-    : # patched D2D Wine; no winetricks step
-else
-    ensure_current_winetricks
-fi
+case "$TYPE" in
+    uad|ilok|studio|native|cradle|diagnose|slatehelp) : ;;  # no winetricks step
+    *) if [ "$TARGET" = slate ]; then :; else ensure_current_winetricks; fi ;;
+esac
 ensure_tools
-ensure_yabridge
+
+ensure_patched_wine() {
+    [ -x "$PATCHED_WINE_ROOT/bin/wine" ] && return 0
+    say "Installing the patched D2D Wine"
+    if [ "$DRY" -eq 1 ]; then
+        echo "  would run install-wine-d2d.sh"
+        return 0
+    fi
+    [ -x "$TOOLS/install-wine-d2d.sh" ] || die "install-wine-d2d.sh missing from $TOOLS"
+    "$TOOLS/install-wine-d2d.sh"
+}
+
+start_pace() {
+    [ -x "$PATCHED_WINE_ROOT/bin/wine" ] || return 0
+    env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
+        sc start PaceLicenseDServices >/dev/null 2>&1 || true
+}
+
+open_ilok_cloud() {
+    ILOKTOOL="$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe"
+    [ -f "$ILOKTOOL" ] || return 0
+    if [ "$DRY" -eq 1 ]; then
+        echo "  would offer to open the iLok Cloud session"
+        return 0
+    fi
+    ask "Open an iLok Cloud session now? [y/N]:" ans
+    case "${ans:-}" in
+        y|Y|yes|YES) ;;
+        *) return 0 ;;
+    esac
+    ask "iLok account (email):" acct
+    [ -n "${acct:-}" ] || { echo "No account entered."; return 0; }
+    printf 'iLok password (not echoed): '
+    if [ -t 0 ]; then stty -echo; fi
+    IFS= read -r pass
+    if [ -t 0 ]; then stty echo; fi
+    printf '\n'
+    env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" "$ILOKTOOL" \
+        cloud --open --account "$acct" --password "$pass" || true
+    unset pass
+    echo
+    echo "Cloud status:"
+    env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" "$ILOKTOOL" \
+        cloud --status 2>/dev/null | tail -n 3 || true
+}
+
+install_ilok() {
+    [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX"
+    TARGET=slate
+    ensure_patched_wine
+    ensure_slate_prefix
+    ensure_router
+    ensure_reaper_wrapper
+    setup_daw_compat
+
+    ILOKTOOL="$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe"
+    if [ -n "$LICENSE_INSTALLER" ]; then
+        run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
+            "$PATCHED_WINE_ROOT/bin/winepath" "$LICENSE_INSTALLER"
+    elif [ ! -f "$ILOKTOOL" ]; then
+        echo "WARNING: PACE License Support is not installed in $PREFIX." >&2
+        echo "Download License Support 5.10.5 from iLok.com and rerun:" >&2
+        echo "  $0 --type ilok --license-installer '/path/to/License Support Win64.exe'" >&2
+    else
+        say "PACE License Support is already installed"
+    fi
+    start_pace
+
+    if [ -x "$TOOLS/check-ilok.sh" ]; then
+        say "Checking iLok/PACE"
+        if [ "$DRY" -eq 1 ]; then
+            echo "  would run check-ilok.sh with WINEPREFIX=$PREFIX"
+        else
+            WINEPREFIX="$PREFIX" "$TOOLS/check-ilok.sh" || true
+        fi
+    fi
+
+    ILM="$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iLok License Manager.exe"
+    if [ -f "$ILM" ] && [ "$DRY" -eq 0 ]; then
+        setsid env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" "$ILM" \
+            >/tmp/ilok-manager.log 2>&1 </dev/null &
+        echo "iLok License Manager launched; sign in and let it repair the database."
+    fi
+    if [ "$DRY" -eq 0 ] && [ "$NO_ASK" -eq 0 ] && [ -t 0 ]; then
+        printf 'Press Enter when iLok is signed in and the database repair has finished... '
+        IFS= read -r _
+    fi
+    if [ "$CLOUD_OPEN" -eq 1 ]; then
+        open_ilok_cloud
+    fi
+
+    cat <<EOF
+
+iLok setup location: $PREFIX
+
+Next:
+  1. Sign in to iLok License Manager with the account that owns your licenses.
+  2. Wait for "Operation in progress" to finish (it rebuilds machine bindings).
+  3. Activate local licenses, or open one iLok Cloud session.
+  4. Run this to confirm:
+       WINEPREFIX="$PREFIX" "$TOOLS/check-ilok.sh"
+  5. Then set up UAD:
+       $0 --type uad --installer '/path/to/UA_Connect.exe'
+
+Only one iLok Cloud session can be open per machine. Keep cloud-licensed
+plugins (Slate/JST/UAD) in $PREFIX.
+EOF
+}
+
+install_uad() {
+    [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX"
+    TARGET=slate
+    ensure_patched_wine
+    ensure_slate_prefix
+    ensure_router
+    ensure_reaper_wrapper
+    setup_daw_compat
+
+    ILOKTOOL="$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe"
+    if [ ! -f "$ILOKTOOL" ]; then
+        echo "WARNING: PACE is not installed in $PREFIX." >&2
+        echo "Install it first (recommended): $0 --type ilok" >&2
+        echo "UA Connect can still be installed, but plugins will not license." >&2
+    fi
+
+    UA_EXE="$PREFIX/drive_c/Program Files/UA Connect/UA Connect.exe"
+    if [ -n "$INSTALLER" ]; then
+        run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
+            "$PATCHED_WINE_ROOT/bin/winepath" "$INSTALLER"
+    elif [ -f "$UA_EXE" ]; then
+        say "Using the existing UA Connect install"
+    else
+        die "UA Connect is not installed in $PREFIX; pass --installer"
+    fi
+    start_pace
+
+    if [ "$DRY" -eq 0 ]; then
+        mkdir -p "$HOME/.local/bin"
+        for helper in uad-capture.sh uad-install-captured.sh uad-watch-install.sh; do
+            if [ -x "$TOOLS/$helper" ]; then
+                cp "$TOOLS/$helper" "$HOME/.local/bin/$helper"
+                chmod +x "$HOME/.local/bin/$helper"
+            fi
+        done
+    else
+        echo "  would install uad-capture.sh, uad-install-captured.sh and uad-watch-install.sh to ~/.local/bin"
+    fi
+
+    if [ "$DRY" -eq 0 ]; then
+        if [ -x "$HOME/.local/bin/uad-watch-install.sh" ]; then
+            # The watcher must use the same prefix as UA Connect, not ~/.wine.
+            setsid env WINEPREFIX="$PREFIX" sh "$HOME/.local/bin/uad-watch-install.sh" \
+                >"$HOME/.uad-watch.log" 2>&1 &
+            echo "Auto-installer started; log: ~/.uad-watch.log"
+        fi
+        if [ -f "$UA_EXE" ]; then
+            setsid env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
+                "C:\\Program Files\\UA Connect\\UA Connect.exe" \
+                >/tmp/uad-uaconnect.log 2>&1 </dev/null &
+            echo "UA Connect launched."
+        fi
+    else
+        echo "  would start uad-watch-install.sh and UA Connect"
+    fi
+
+    cat <<EOF
+
+UAD setup complete in $PREFIX.
+
+Next:
+  1. Sign in to UA Connect if needed.
+  2. Click Download / Download All for a licensed plugin.
+     The background auto-installer installs the components as they arrive.
+  3. If auto-install did not start, run:
+       WINEPREFIX="$PREFIX" uad-watch-install.sh
+  4. Rescan VST3 in the DAW.
+
+Only plugins shown as licensed/activatable in UA Connect can load. "License
+Missing" needs the corresponding UA/iLok entitlement. See UAD.md.
+EOF
+}
+
+install_native() {
+    say "Native Instruments / Kontakt 8 (ni-wine)"
+    case "$PM" in
+        dnf)
+            cmd sudo dnf copr enable -y selimbucher/ni-wine
+            cmd sudo dnf install -y ni-wine
+            ;;
+        pacman)
+            if command -v yay >/dev/null 2>&1; then
+                cmd yay -S --needed --noconfirm ni-wine
+            else
+                cat <<'EOM'
+Install the AUR package ni-wine with your AUR helper, for example:
+  yay -S ni-wine
+EOM
+            fi
+            ;;
+        apt)
+            cat <<'EOM'
+On Ubuntu 24.04/26.04 or Mint 22:
+  sudo dpkg --add-architecture i386          # 24.04 only
+  wget -qO- https://dl.winehq.org/wine-builds/winehq.key |
+    sudo gpg --dearmor -o /etc/apt/keyrings/winehq-archive.key
+  source /etc/os-release
+  sudo wget -NP /etc/apt/sources.list.d/ \
+    https://dl.winehq.org/wine-builds/ubuntu/dists/$UBUNTU_CODENAME/winehq-$UBUNTU_CODENAME.sources
+  sudo add-apt-repository ppa:selimbucher/ni-wine
+  sudo apt update
+  sudo apt install ni-wine
+EOM
+            ;;
+        *)
+            echo "No supported package manager found. See KONTAKT.md."
+            ;;
+    esac
+
+    if command -v ni >/dev/null 2>&1; then
+        if [ "$DRY" -eq 0 ]; then
+            ni doctor || true
+            if command -v yabridgectl >/dev/null 2>&1; then
+                yabridgectl add "$HOME/.wine-ni/drive_c/Program Files/Common Files/VST3" 2>/dev/null || true
+                yabridgectl sync || true
+            fi
+        else
+            echo "  would run: ni doctor; yabridgectl add ...; yabridgectl sync"
+        fi
+    fi
+
+    cat <<EOF
+
+Next:
+  1. Start Native Access from your app menu, or run:
+       native-access
+  2. Sign in and install Kontakt 8 and your libraries.
+  3. Use yabridge's Wine-10 development build for Kontakt 8.
+  4. Rescan VST3 in the DAW.
+
+The prefix is ~/.wine-ni. Diagnostics: ni doctor
+See KONTAKT.md.
+EOF
+}
+
+install_cradle() {
+    [ -z "$PREFIX" ] && PREFIX="$HOME/.wine"
+    if [ -n "$INSTALLER" ]; then
+        run_installer "$PREFIX" wine winepath "$INSTALLER"
+    fi
+    if [ -x "$TOOLS/install-cradle-handler.sh" ]; then
+        if [ "$DRY" -eq 1 ]; then
+            "$TOOLS/install-cradle-handler.sh" --dry-run --prefix "$PREFIX"
+        else
+            "$TOOLS/install-cradle-handler.sh" --prefix "$PREFIX"
+        fi
+    else
+        echo "WARNING: install-cradle-handler.sh not found in $TOOLS" >&2
+    fi
+    cat <<EOF
+
+Cradle / GGD:
+  1. Open Cradle Hub and sign in.
+  2. Install/authorize your Cradle or GGD products.
+  3. If the browser does not return to the Hub, test the handler:
+       xdg-open 'app.cradle://auth?test=1'
+  4. Handler log: ~/.local/state/cradle-hub-handler.log
+
+See CRADLE-GGD.md.
+EOF
+}
+
+show_slate_help() {
+    [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX"
+    cat <<EOF
+Slate / JST / cloud iLok checklist
+
+Prefix: $PREFIX (patched D2D Wine)
+
+  1. Install PACE 5.10.5 there:
+       $0 --type ilok --license-installer '/path/to/License Support Win64.exe'
+  2. Open one iLok Cloud session (one per machine):
+       WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \\
+         "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe" cloud --status
+  3. Keep Slate/JST, Eiosis and UAD in this same prefix.
+  4. Install Slate/JST from Complete Access or the offline installers.
+  5. Run:
+       WINEPREFIX="$PREFIX" "$TOOLS/check-ilok.sh"
+
+See SLATE.md and PACE-ILOK.md.
+EOF
+}
+
+diagnose_setup() {
+    say "Prefixes"
+    for p in "$HOME/.wine" "$HOME/.wine-slate" "$HOME/.wine-ni" "$HOME/.wine-eloy" "$HOME/.wine-bsa"; do
+        [ -d "$p" ] || continue
+        size="$(du -sh "$p" 2>/dev/null | awk '{print $1}')"
+        pace=no
+        [ -f "$p/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ] && pace=yes
+        printf '  %-28s %6s  PACE:%s\n' "$p" "${size:-?}" "$pace"
+    done
+    say "yabridge"
+    if command -v yabridgectl >/dev/null 2>&1; then
+        yabridgectl status 2>/dev/null | sed -n '1,12p'
+    else
+        echo "  yabridgectl not installed"
+    fi
+    for p in "$HOME/.wine-slate" "$HOME/.wine"; do
+        [ -f "$p/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ] || continue
+        say "Licenses in $p"
+        if [ "$DRY" -eq 1 ]; then
+            echo "  would run check-ilok.sh"
+        else
+            WINEPREFIX="$p" "$TOOLS/check-ilok.sh" 2>/dev/null | sed -n '/Licenses visible/,$p' | head -30 || true
+        fi
+    done
+}
 
 case "$TYPE" in
     bsa)
@@ -686,65 +1092,28 @@ the product, then run:
 If the installer failed with -1073741819, see BSA-INSTALLERS.md.
 EOF
         ;;
+    studio)
+        install_ilok
+        say "iLok step finished; continuing to UAD"
+        install_uad
+        ;;
+    ilok)
+        install_ilok
+        ;;
     uad)
-        [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX"
-        TARGET=slate
-        ensure_slate_prefix
-        ensure_router
-        ensure_reaper_wrapper
-        setup_daw_compat
-        if [ -n "$LICENSE_INSTALLER" ]; then
-            run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
-                "$PATCHED_WINE_ROOT/bin/winepath" "$LICENSE_INSTALLER"
-        elif [ ! -f "$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ]; then
-            echo "WARNING: PACE License Support is not installed in $PREFIX." >&2
-            echo "Install it with --license-installer or from iLok.com." >&2
-        fi
-        run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
-            "$PATCHED_WINE_ROOT/bin/winepath" "$INSTALLER"
-        cmd env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" sc start PaceLicenseDServices >/dev/null 2>&1 || true
-        if [ "$DRY" -eq 0 ]; then
-            mkdir -p "$HOME/.local/bin"
-            for helper in uad-capture.sh uad-install-captured.sh uad-watch-install.sh; do
-                if [ -x "$TOOLS/$helper" ]; then
-                    cp "$TOOLS/$helper" "$HOME/.local/bin/$helper"
-                    chmod +x "$HOME/.local/bin/$helper"
-                fi
-            done
-        else
-            echo "  would install uad-capture.sh, uad-install-captured.sh and uad-watch-install.sh to ~/.local/bin"
-        fi
-        if [ "$DRY" -eq 0 ]; then
-            if [ -x "$HOME/.local/bin/uad-watch-install.sh" ]; then
-                setsid sh "$HOME/.local/bin/uad-watch-install.sh" >"$HOME/.uad-watch.log" 2>&1 &
-                echo "Auto-installer started; log: ~/.uad-watch.log"
-            fi
-            if [ -f "$PREFIX/drive_c/Program Files/UA Connect/UA Connect.exe" ]; then
-                setsid env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" "C:\\Program Files\\UA Connect\\UA Connect.exe" >/tmp/uad-uaconnect.log 2>&1 &
-                echo "UA Connect launched."
-            fi
-        else
-            echo "  would start uad-watch-install.sh and UA Connect"
-        fi
-        cat <<EOF
-
-UAD setup complete in $PREFIX.
-
-Next:
-  1. Launch UA Connect and sign in:
-       WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" "C:\\Program Files\\UA Connect\\UA Connect.exe"
-  2. Wait until PACE and UA Connect are both running.
-  3. In UA Connect click Download / Download All for a plugin.
-     The background auto-installer installs the components as they arrive.
-  4. If auto-install did not start, run:
-       uad-watch-install.sh
-  5. Rescan VST3 in the DAW.
-
-Only plugins shown as licensed/activatable in UA Connect can load. "License
-Missing" needs the corresponding UA/iLok entitlement.
-
-See UAD.md. Only install plugins shown as licensed/activatable in UA Connect.
-EOF
+        install_uad
+        ;;
+    native)
+        install_native
+        ;;
+    cradle)
+        install_cradle
+        ;;
+    slatehelp)
+        show_slate_help
+        ;;
+    diagnose)
+        diagnose_setup
         ;;
     smart|eventide)
         ensure_slate_prefix

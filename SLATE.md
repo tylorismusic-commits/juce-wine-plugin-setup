@@ -4,6 +4,17 @@ Slate Digital and Kilohearts come from **Complete Access**. Slate plugins are
 JUCE + Direct2D and need the **patched d2d1/dcomp Wine** to be fast and stable.
 That Wine build lives in its own prefix, `~/.wine-slate`.
 
+## Quick path
+
+```bash
+./juce-wine-setup.sh --type slatehelp      # checklist
+./juce-wine-setup.sh --type ilok           # PACE 5.10.5 + license check
+./juce-wine-setup.sh --type smart --installer "/path/to/Slate Installer.exe"
+```
+
+Keep Slate/JST, Eiosis, Eventide and UAD in `~/.wine-slate`. Only one iLok
+Cloud session can be open per machine.
+
 ## Prefix layout and iLok Cloud
 
 iLok Cloud allows **one open cloud session per machine**. The prefix that opens

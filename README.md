@@ -22,6 +22,9 @@ It also contains the tested fixes for:
 | Situation | Read |
 | --- | --- |
 | **I want a guided installer that asks questions** | **[WIZARD.md](WIZARD.md)** — `curl` + run |
+| **I want a producer-ready machine in one day** | **[STUDIO-SETUP.md](STUDIO-SETUP.md)** |
+| **Kontakt 8 / Native Instruments** | **[KONTAKT.md](KONTAKT.md)** + `--type native` |
+| **Cradle Hub / GGD browser sign-in** | **[CRADLE-GGD.md](CRADLE-GGD.md)** + `--type cradle` |
 | Installing BSA plugins/Hub from scratch | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** |
 | Using a portable bundle someone built for you (Fedora 44/45) | **[FEDORA.md](FEDORA.md)** |
 | Using a portable bundle on Arch | **[ARCH.md](ARCH.md)** |
@@ -58,6 +61,7 @@ More, including Silencer and a fresh-prefix sign-in test:
 | `~/.wine-bsa` | patched d2d1/dcomp Wine | BSA Hub, BSA plugins, BSA installs |
 | `~/.wine-slate` | patched d2d1/dcomp Wine | Slate/JST cloud, Eventide, UAD and other D2D plugins |
 | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | Eloy Drums and all other non-BSA plugins (name is historical) |
+| `~/.wine-ni` | ni-wine | Native Access, Kontakt 8, NI libraries |
 | other prefixes | system Wine | anything else |
 
 `wine-prefix-router` chooses the Wine build from the plugin's prefix, so BSA
@@ -81,6 +85,9 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | File | What it covers |
 | --- | --- |
 | **[WIZARD.md](WIZARD.md)** | One interactive script: checks the system, asks what you install, picks prefix/Wine/patch |
+| **[STUDIO-SETUP.md](STUDIO-SETUP.md)** | Recommended one-day order: iLok, UAD, Slate, Kontakt, Cradle |
+| **[KONTAKT.md](KONTAKT.md)** | Kontakt 8 / Native Access via ni-wine (`~/.wine-ni`) |
+| **[CRADLE-GGD.md](CRADLE-GGD.md)** | Cradle Hub / GGD `app.cradle://` browser handler |
 | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** | Build the patched setup using your own BSA Hub installer |
 | **[FEDORA.md](FEDORA.md)** | Portable bundle and install steps on Fedora 44/45 |
 | **[DEBIAN-UBUNTU.md](DEBIAN-UBUNTU.md)** | Ubuntu/Debian packages, Wine version notes, wizard usage |
@@ -113,18 +120,19 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `sign-hub.sh` | Creates the local `Moonbase LLC` signing certificate |
 | `run-bsa-hub.sh` | Launches the Hub in `~/.wine-bsa` |
 | `setup-daw-compat.sh` | Writes session env + launchers for Ardour/Carla/Bitwig/Mixbus/Waveform |
-| `check-ilok.sh` | Diagnoses iLok/PACE plugins that hang before their window opens |
+| `check-ilok.sh` | Diagnoses iLok/PACE plugins; uses the patched Wine for `.wine-slate`/`.wine-bsa` |
 | `slate-versions.sh` | Lists current Slate/Kilohearts builds and direct-download links |
 | `slate-cpu-render.sh` | Forces Slate plugins with the setting to CPU rendering (fixes Infinity EQ 2) |
 | `uad-capture.sh` | Captures UA Connect component `.tgz` downloads before Wine extraction fails |
 | `uad-install-captured.sh` | Extracts captured UAD VST3/component bundles into the prefix |
-| `uad-watch-install.sh` | Watches UA Connect downloads and installs UAD components automatically |
+| `uad-watch-install.sh` | Watches UA Connect downloads and installs UAD components automatically (defaults to `.wine-slate`) |
 | `catalog-plugins.py` | Builds `~/PLUGIN-CATALOG.md` + CSV from `yabridgectl status` |
 | `test-plugins.py` | Headless carla load test for cataloged plugins (Xvfb) |
 | `bsa-auto-install.sh` | Watches Hub downloads and patches failing JUCE installers |
 | `bsa-sync.sh` | Registers the BSA prefix and runs `yabridgectl sync` |
 | `wine-prefix-router` | yabridge `WINELOADER` shim, routes by prefix |
 | `install-browser-handler.sh` | Sends Wine http(s) URLs to the Linux browser |
+| `install-cradle-handler.sh` | Registers `app.cradle://` / `cradle://` so Cradle Hub and GGD sign-in returns from the browser |
 | `fix-eloy-fonts.sh` | Restores font registry entries after a prefix upgrade |
 | `make-bundle.sh` | Builds a portable bundle for another machine |
 | `patch-juce-software.py` | Switches a JUCE 8.0.x renderer to software/GDI |
@@ -141,6 +149,26 @@ Each script prints what it is doing. Run `./script.sh --help` where supported.
 curl -fsSL https://raw.githubusercontent.com/tylorismusic-commits/juce-wine-plugin-setup/main/juce-wine-setup.sh \
   -o /tmp/juce-wine-setup.sh
 sh /tmp/juce-wine-setup.sh
+```
+
+**First-time studio (iLok → UAD):**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type studio \
+  --installer "/path/to/UA_Connect.exe" \
+  --license-installer "/path/to/License Support Win64.exe"
+```
+
+**Kontakt 8 / NI:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type native
+```
+
+**Cradle Hub / GGD callback:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type cradle
 ```
 
 **BSA on Fedora/Arch from a bundle:**

@@ -1,9 +1,13 @@
 # UAD (UA Connect + PACE)
 
-UADx plugins get their license from **UA Connect → PACE**. The working prefix
-here is **`~/.wine-slate`** (the patched Wine used by Slate/Eventide), not
-`~/.wine`. UA Connect under `~/.wine-slate` exposed 12 licensed plugins; the
-same account under `~/.wine` only showed Pultec.
+UADx plugins get their license from **UA Connect → PACE**. On this setup the
+working prefix is **`~/.wine-slate`** (the patched Wine also used by
+Slate/Eventide), not `~/.wine`.
+
+Why: the same UA account under `~/.wine` exposed only Pultec. Under
+`~/.wine-slate` it exposed **12 licensed plugins** with PACE reporting
+`valid - true / full - true`. UA Connect, PACE, and the plugins must all be in
+the same prefix.
 
 ## What has to be running
 
@@ -11,7 +15,7 @@ same account under `~/.wine` only showed Pultec.
 - PACE (`PaceLicenseDServices`) in the **same prefix** as the plugins.
 - The plugin and UA Connect in **`~/.wine-slate`**.
 
-Check UA Connect's cloud-helper log for:
+Check UA Connect's helper log for:
 
 ```text
 SetPaceInstallErrorCode - success
@@ -21,6 +25,47 @@ OpenAuthenticatedSession: success
 
 If PACE is not running, UA Connect logs `auth.pace_not_running` and license
 sync fails.
+
+## Fresh install (verified)
+
+The **UA Connect 1.11.2** installer works in a clean prefix with the patched
+Wine. This was tested with an empty prefix:
+
+```bash
+WINEPREFIX="$HOME/.wine-slate" \
+  "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" \
+  "Z:\\path\\to\\UA_Connect_1_11_2_3961_Win.exe" /S
+```
+
+Result: exit code 0, `Program Files/UA Connect/UA Connect.exe`, and
+`Program Files/Universal Audio/UAHelperService/uahelperservice.exe`. UA Connect
+launched and reported version `1.11.2`. The UA Connect installer does **not**
+install PACE, so install License Support 5.10.5 first.
+
+PACE's installer is an InstallShield wizard and does **not** honor `/S`. The
+wizard launches it normally; click through the pages. (A silent `/S` attempt
+just leaves the InstallShield window waiting.)
+
+### One command (recommended)
+
+```bash
+./juce-wine-setup.sh --type studio \
+  --installer "/path/to/UA_Connect_1_11_2_3961_Win.exe" \
+  --license-installer "/path/to/License Support Win64.exe"
+```
+
+`--type studio` runs the iLok/PACE step, then UAD. `--type uad` does only UAD.
+Both default to `~/.wine-slate` and the patched Wine.
+
+The wizard:
+
+- creates `~/.wine-slate` if needed
+- installs PACE 5.10.5
+- installs UA Connect
+- starts `PaceLicenseDServices`
+- starts the component watcher with the correct `WINEPREFIX`
+- opens UA Connect
+- registers the VST3 folder with yabridge
 
 ## The component-extraction bug under Wine
 
@@ -46,14 +91,15 @@ C:\Program Files\Common Files\Universal Audio\Plug-Ins\....
 Start after signing in to UA Connect:
 
 ```bash
-./uad-watch-install.sh
+WINEPREFIX="$HOME/.wine-slate" ./uad-watch-install.sh
 ```
 
 Then click **Download** / **Download All** in UA Connect. The watcher captures
 each `.tgz` before UA Connect deletes it and installs the VST3 and components
 automatically. It also runs `yabridgectl sync` when it exits (30 minute limit).
 
-The `--type uad` wizard starts this watcher and opens UA Connect for you.
+Without `WINEPREFIX`, the helper now prefers `~/.wine-slate` and falls back to
+`~/.wine`.
 
 ## Manual fallback
 
@@ -80,68 +126,59 @@ rm -rf ~/.vst3/yabridge/uaudio_pultec_*.vst3
 yabridgectl sync
 ```
 
-`uad-install-captured.sh` now removes an existing VST3 before copying, so
-re-running it cannot create nested bundles.
-
-## Why some plugins still say License Missing
-
-A clean remove + re-download of the 610 collection did **not** change its
-License Missing state, and `~/.wine-slate` has no UAD auths either. The license
-is not in either PACE/iLok database, so moving prefixes cannot fix it.
-
-- `~/.wine` PACE has the Pultec license (activated through UA Connect).
-- `.wine-slate` has 47 auths but none UAD.
-- "Free" UAD plugins still need to be claimed/activated on the UA account that
-  owns them. `Manage License` only reports the iLok/ILM activation message when
-  there is no entitlement.
-
-Once the entitlement appears in UA Connect, `uad-watch-install.sh` handles the
-download/components.
+`uad-install-captured.sh` removes an existing VST3 before copying, so re-running
+it cannot create nested bundles.
 
 ## Status
 
+Tested in `~/.wine-slate`; each plugin loaded in `carla-single` with 8,000+
+host messages.
+
 | Plugin | Result |
 | --- | --- |
+| 610-A / 610-B | works; PACE valid/full |
+| Century Tube Channel Strip | works; PACE valid/full |
+| Polymax | works; PACE valid/full |
 | Pultec EQP-1A | works; PACE `FullActive` |
 | Pultec HLF-3C | works; PACE `FullActive` |
-| Pultec MEQ-5 | license `FullActive`; UI bundle is inside the VST3 |
-| Other UAD plugins | UA Connect reports **License Missing** for the perpetual ones; no download until the license/entitlement is present |
+| Pultec MEQ-5 | works; PACE `FullActive` |
+| Pure Plate | works; PACE valid/full |
+| Showtime 64 | works; PACE valid/full |
+| Teletronix LA-2A | works; PACE valid/full |
+| 1176 | works; PACE valid/full |
+| Verve Essentials | works; PACE valid/full |
+| Hemisphere | **no license** (`eLicenseState_NotLicensed`) |
+| Oxide Tape | **not installed** in `~/.wine-slate`; UA Connect reports `Subscription Expired` |
 
-UAD Spark items (Pultec collection, Showtime) show **Activate License** in UA
-Connect. Activate the entitlement, then use the capture/extract flow above.
+## Licensing boundary
 
-This is component installation, not a license bypass. Plugins whose UA Connect
-page says **License Missing** still need the corresponding license.
+UADx licenses come from the UA account and iLok/PACE, not from the files. A
+clean remove + re-download does **not** create an entitlement. If UA Connect
+says **License Missing**, the signed-in account does not own that product, or
+the license is on another UA/iLok account.
 
+- Activate/claim the product in UA Connect first.
+- Then let `uad-watch-install.sh` install the components.
+- This workflow fixes extraction and prefix problems only; it is not a license
+  bypass.
 
-## Clean install from UAD (Fedora or Arch)
+## Clean install on Fedora or Arch
 
 No Windows copies are required. UA Connect downloads the VST3 and component
-bundles; the capture/extract step just works around the missing extractor.
+bundles; the watcher works around the missing extractor.
 
-1. Install Wine, yabridgectl/yabridge, and the usual Wine deps.
+1. Install Wine, yabridgectl/yabridge, and the usual Wine dependencies.
 2. Get **License Support 5.10.5** and the **UA Connect** installer from UAD
    (the repo does not redistribute either).
 3. Run the wizard:
    ```bash
-   ./juce-wine-setup.sh --type uad \\
-     --installer "/path/to/UA Connect Installer.exe" \\
+   ./juce-wine-setup.sh --type studio \
+     --installer "/path/to/UA Connect Installer.exe" \
      --license-installer "/path/to/License Support Win64.exe"
    ```
-4. Sign in to UA Connect, wait for PACE (`PaceLicenseDServices`) to be running.
-5. Capture + install the components:
-   ```bash
-   uad-capture.sh
-   # click Download / Download All in UA Connect
-   # Ctrl+C
-   uad-install-captured.sh
-   ```
+4. Sign in to UA Connect and wait for PACE to be running.
+5. Click Download / Download All. The watcher installs the components.
 6. Rescan VST3.
 
-The same scripts work on Fedora. `uad-capture.sh` and
-`uad-install-captured.sh` use `WINEPREFIX` (default `~/.wine`), so they follow
-the prefix you installed UA Connect into.
-
 Entitlements still matter: UA Connect shows **License Missing** for products
-that are not licensed. Activate UAD Spark items there first; this workflow only
-fixes the component install/extraction, not licensing.
+that are not licensed. Activate UAD Spark items there first.

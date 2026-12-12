@@ -3,7 +3,10 @@
 # Start it, then click Download / Download All in UA Connect. Runs for
 # UAD_TIMEOUT seconds (default 1800).
 set -eu
-PREFIX="${WINEPREFIX:-$HOME/.wine}"
+# UAD now lives in ~/.wine-slate (patched Wine); keep ~/.wine as a fallback.
+if [ -n "${WINEPREFIX:-}" ]; then PREFIX="$WINEPREFIX"
+elif [ -d "$HOME/.wine-slate/drive_c" ]; then PREFIX="$HOME/.wine-slate"
+else PREFIX="$HOME/.wine"; fi
 UA="${UA_ROOT:-$PREFIX/drive_c/users/$USER/AppData/Local/Universal Audio}"
 WATCH="$UA/workspace/temp"
 CAP="${1:-/tmp/uad-auto-capture}"

@@ -1,12 +1,29 @@
 # iLok / PACE plugins (Slate, JST, Soundtoys…)
 
-iLok plugins do not use the BSA patched Wine. They live in a normal
-system-Wine prefix (`~/.wine`, `~/.wine-eloy`, or a dedicated `~/.wine-ilok`).
+iLok plugins use the same Wine build as their prefix. Cloud-licensed plugins
+(Slate/JST/UAD) live in `~/.wine-slate` with the patched D2D Wine; local-only
+plugins such as Soundtoys can stay in system-Wine `~/.wine`.
+
 The two failures people hit are **not** yabridge and **not** the router:
 
 1. the PACE licensing daemon hangs, or
 2. the plugin has **no license** in the iLok account, so PACE opens a dialog
    that never finishes under Wine.
+
+## Quick path
+
+```bash
+./juce-wine-setup.sh --type ilok \
+  --license-installer "/path/to/License Support Win64.exe"
+```
+
+This installs PACE 5.10.5 into `~/.wine-slate`, starts the service, runs
+`check-ilok.sh`, and opens iLok License Manager. Add `--ilok-cloud-open` to
+offer the cloud sign-in too. `--type studio` continues into UAD afterwards.
+
+`check-ilok.sh` automatically uses the patched Wine when `WINEPREFIX` is
+`~/.wine-slate` or `~/.wine-bsa`, so it reports the same license database the
+plugins use.
 
 ## First check the filesystem attributes
 
@@ -270,9 +287,10 @@ Keep one prefix per vendor line, and only one Wine build per prefix:
 | Prefix | Wine | Contents |
 | --- | --- | --- |
 | `~/.wine` | system | misc / iLok |
-| `~/.wine-ni` | system | Native Instruments |
+| `~/.wine-ni` | ni-wine | Native Instruments / Kontakt 8 |
 | `~/.wine-eloy` | system | Eloy / AudioLoom / Eventide / non-BSA |
 | `~/.wine-bsa` | patched | BSA Hub + BSA plugins only |
+| `~/.wine-slate` | patched | Slate/JST cloud, UAD, Eventide, Eiosis |
 
 `~/.wine-ni` stays healthy because it is isolated and never sees the patched
 Wine. The BSA prefix must stay equally isolated. The wizard may create/update

@@ -10,18 +10,24 @@ set -u
 PAT="${1:-}"
 PATCHED="$HOME/.local/share/wine-d2d1-dcomp"
 PREFIX="${WINEPREFIX:-$HOME/.wine}"
+# .wine-slate and .wine-bsa must use the patched Wine build, not system Wine.
+WINE_BIN="wine"
+case "${PREFIX%/}" in
+    "$HOME/.wine-slate"|"$HOME/.wine-bsa")
+        [ -x "$PATCHED/bin/wine" ] && WINE_BIN="$PATCHED/bin/wine" ;;
+esac
 say() { printf '%s\n' "$*"; }
 hr() { say "------------------------------------------------------------"; }
 
 say "== iLok / PACE diagnostics =="
 say "prefix:       ${PREFIX}"
-say "system wine:  $(wine --version 2>/dev/null || echo missing)"
+say "wine used:    $($WINE_BIN --version 2>/dev/null || echo missing) ($WINE_BIN)"
 say "patched wine: $([ -x "$PATCHED/bin/wine" ] && "$PATCHED/bin/wine" --version 2>/dev/null || echo missing)"
 
 ILOK="$PREFIX/drive_c/Program Files (x86)/iLok License Manager"
 ILOKTOOL="$ILOK/iloktool.exe"
 if [ -f "$ILOKTOOL" ]; then
-    say "PACE:         $(WINEPREFIX="$PREFIX" timeout 15 wine "$ILOKTOOL" -V </dev/null 2>/dev/null | head -n1)"
+    say "PACE:         $(WINEPREFIX="$PREFIX" timeout 15 "$WINE_BIN" "$ILOKTOOL" -V </dev/null 2>/dev/null | head -n1)"
 else
     say "PACE:         iLok License Manager not installed in $PREFIX"
 fi
@@ -50,10 +56,14 @@ for p in $(pgrep -f 'LDSvc\.exe' 2>/dev/null); do
     say "pid $p  prefix=${pre:-<default ~/.wine>}  wine=$exe"
     case "$exe" in
         "$PATCHED"/*)
-            if [ "${pre:-}" != "$HOME/.wine-bsa" ]; then
-                say "  !! PATCHED Wine is serving the wrong prefix."
-                say "     Kill this pid, then wineserver -k / wineboot -u for the real prefix."
-            fi
+            case "${pre%/}" in
+                "$HOME/.wine-bsa"|"$HOME/.wine-slate") ;;
+                *)
+                    say "  !! PATCHED Wine is serving an unexpected prefix."
+                    say "     Allowed: ~/.wine-bsa and ~/.wine-slate."
+                    say "     Kill this pid, then wineserver -k / wineboot -u for the real prefix."
+                    ;;
+            esac
             ;;
     esac
 done
@@ -91,7 +101,7 @@ fi
 hr
 say "Licenses visible to this prefix"
 if [ -f "$ILOKTOOL" ]; then
-    OUT="$(WINEPREFIX="$PREFIX" timeout 35 wine "$ILOKTOOL" auths </dev/null 2>&1)"
+    OUT="$(WINEPREFIX="$PREFIX" timeout 35 "$WINE_BIN" "$ILOKTOOL" auths </dev/null 2>&1)"
     RC=$?
     if [ "$RC" -ne 0 ] || { ! printf '%s' "$OUT" | grep -q 'AuthChain\|eInvalidDatabaseMachineBindings\|Number of'; }; then
         say "!! PACE daemon did not respond (timeout/exit $RC)."
@@ -102,12 +112,12 @@ if [ -f "$ILOKTOOL" ]; then
         say "!! PACE says the local database needs repair."
         say "   Open iLok License Manager in this prefix and wait for 'Operation in progress'."
     fi
-    CLOUD="$(WINEPREFIX="$PREFIX" timeout 20 wine "$ILOKTOOL" cloud --status </dev/null 2>&1 | tail -n1)"
+    CLOUD="$(WINEPREFIX="$PREFIX" timeout 20 "$WINE_BIN" "$ILOKTOOL" cloud --status </dev/null 2>&1 | tail -n1)"
     say "iLok Cloud:   ${CLOUD:-unknown}"
     if printf '%s' "$CLOUD" | grep -qi 'closed'; then
         say "!! Cloud session is closed. Cloud licenses (often Slate/JST) will not"
         say "   appear in auths and the plugin will hang. Open it with:"
-        say "   WINEPREFIX=\"$PREFIX\" wine \"$ILOKTOOL\" cloud --open --account ID --password PASS"
+        say "   WINEPREFIX=\"$PREFIX\" $WINE_BIN \"$ILOKTOOL\" cloud --open --account ID --password PASS"
     fi
     N="$(printf '%s\n' "$OUT" | grep -c '^[[:space:]]*authId')"
     say "auth entries: $N"

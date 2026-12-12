@@ -1,11 +1,11 @@
 # Guided setup wizard
 
-`juce-wine-setup.sh` is the one-script front-end for installing Windows JUCE
-plugins on Linux. It checks the machine, asks what you are installing and where
-the installer is, then chooses the right Wine prefix, Wine build, DXVK, renderer
-patch, and yabridge settings.
+`juce-wine-setup.sh` is the one-script front-end for installing a Windows
+plugin studio on Linux. It checks the machine, asks what you want to do, then
+chooses the right Wine prefix, Wine build, DXVK/renderer patch, licensing step,
+and yabridge settings.
 
-It is safe to run repeatedly; it does not delete existing prefixes.
+It is safe to run repeatedly. It does not delete existing prefixes.
 
 ## Run it
 
@@ -18,57 +18,85 @@ sh /tmp/juce-wine-setup.sh
 The script needs a terminal for its questions. It downloads its helper scripts
 on first use if you did not clone the repo.
 
-## What it asks
+## Main menu
 
-1. **What are you installing?**
-   - Black Salt Audio plugin
-   - AudioLoom / Moonbase JUCE 8
-   - Eventide JUCE 8
-   - Drumforge JUCE 8
-   - Eloy Drums
-   - Another JUCE 8 plugin
-   - Another newer JUCE plugin
-   - BSA Hub setup (guide only)
-2. **Where is the installer?** `.exe`, `.msi`, or a folder containing one.
+```text
+FIRST-TIME SETUP
+ 1) Studio setup: iLok/PACE, then UAD/UA Connect (recommended)
+ 2) iLok/PACE licensing only
+ 3) Slate / JST / cloud iLok help
+ 4) Kontakt 8 / Native Instruments (ni-wine)
+ 5) Cradle Hub / GGD browser redirect
 
-It then shows a plan before doing anything.
+INSTALL A PLUGIN
+ 6) Smart install (D2D / iLok-aware prefix choice)
+ 7) UAD / UA Connect only (assumes iLok is set up)
+ 8) Black Salt Audio plugin
+ 9) Eloy Drums
+10) Another JUCE 8 plugin
+11) Another newer JUCE plugin
+12) AudioLoom / Moonbase JUCE 8
+13) Eventide JUCE 8
+14) Drumforge JUCE 8
+15) Black Salt Audio Hub setup (guide only)
 
-## What it does
+FIX / CHECK
+16) Diagnose my existing setup
+```
 
-| Choice | Prefix | Wine | Extra |
+## What each path does
+
+| Path | Prefix | Wine | What happens |
 | --- | --- | --- | --- |
-| BSA plugin | `~/.wine-bsa` | patched d2d1/dcomp | patches JUCE 8.0.x installers |
-| AudioLoom / Eventide / Drumforge / JUCE 8 | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | patches newly installed JUCE 8 plugins |
-| Eloy Drums / newer JUCE | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | no renderer patch |
+| `studio` | `~/.wine-slate` | patched d2d1/dcomp | iLok/PACE, then UA Connect + UAD watcher |
+| `ilok` | `~/.wine-slate` | patched d2d1/dcomp | installs License Support 5.10.5, starts PACE, checks licenses, opens ILM |
+| `uad` | `~/.wine-slate` | patched d2d1/dcomp | installs UA Connect, starts PACE + component watcher, opens UA Connect |
+| `native` | `~/.wine-ni` | ni-wine | installs the ni-wine package, runs `ni doctor`, registers VST3 |
+| `cradle` | `~/.wine` | system | installs the `app.cradle://` handler; optionally installs Cradle Hub |
+| `slatehelp` | `~/.wine-slate` | patched d2d1/dcomp | prints the Slate/JST/cloud checklist |
+| `diagnose` | all | — | prints prefixes, PACE, yabridge, and license summaries |
+| `smart` | varies | system or patched | detects D2D/iLok and asks where to install |
+| `bsa` | `~/.wine-bsa` | patched d2d1/dcomp | patches JUCE 8.0.x installers |
+| `audioloom` / `eventide` / `drumforge` / `juce8` | `~/.wine-eloy` | system + DXVK | patches newly installed JUCE 8 plugins |
+| `eloy` / `juce9` | `~/.wine-eloy` | system + DXVK | no renderer patch |
 
 `~/.wine-eloy` is named after Eloy Drums because it was the first plugin put
-there. It is the shared prefix for all non-BSA plugins; the name is historical.
-
-It also:
-
-- installs missing distro packages if needed (Arch/Fedora/Debian package names)
-- installs a current winetricks if the distro version lacks `dxvk2071`
-- skips the full prefix setup when the target prefix already exists
-  (`WIZARD_SETUP_PREFIX=1` forces a refresh)
-- refuses to run the patched Wine against `~/.wine`; BSA stays in `~/.wine-bsa`
-- leaves existing prefixes (`~/.wine`, `~/.wine-ni`, `~/.wine-eloy`) untouched
-- warns about iLok/PACE prefixes and points at `check-ilok.sh`
-- warns when system Wine is older than 10 (common on Ubuntu/Debian)
-- installs prebuilt yabridge if `yabridgectl` is missing
-- creates the prefix if needed
-- sets the Wine browser redirect
-- writes `~/.local/bin/reaper` with the right environment
-- configures other DAWs via `setup-daw-compat.sh` (session env + launchers)
-- registers the VST3 directory and runs `yabridgectl sync`
+there. It is the shared prefix for non-BSA JUCE plugins; the name is historical.
 
 ## Examples
 
-**Honeycomb / AudioLoom:**
+**First-time studio (iLok → UAD):**
 
 ```bash
-sh /tmp/juce-wine-setup.sh \
-  --type audioloom \
-  --installer "/path/to/Canvas Audio - Honeycomb Bass OD Installer.exe"
+sh /tmp/juce-wine-setup.sh --type studio \
+  --installer "/path/to/UA_Connect_1_11_2.exe" \
+  --license-installer "/path/to/License Support Win64.exe"
+```
+
+**iLok only:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type ilok \
+  --license-installer "/path/to/License Support Win64.exe"
+```
+
+**UAD only (PACE already set up):**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type uad \
+  --installer "/path/to/UA_Connect_1_11_2.exe"
+```
+
+**Kontakt 8:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type native
+```
+
+**Cradle / GGD:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type cradle
 ```
 
 **BSA Silencer / Low Control / Instinct:**
@@ -97,14 +125,34 @@ See [ELOY.md](ELOY.md) for the content path and licensing.
 ## Non-interactive options
 
 ```text
---type NAME        bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9
+--type NAME        studio | ilok | uad | native | cradle | bsa | audioloom |
+                   eventide | drumforge | eloy | juce8 | juce9 | smart | diagnose
 --installer PATH   .exe, .msi, or a folder containing one
 --content PATH     Eloy content folder (optional)
 --prefix PATH      override the prefix
+--license-installer PATH  PACE License Support installer (iLok/UAD)
+--ilok-cloud-open  after iLok setup, offer to open the iLok Cloud session
 --no-patch         do not apply the JUCE software-renderer patch
 --no-deps          do not install system packages
 --dry-run          show the plan and commands only
 ```
+
+## What it changes on the system
+
+- installs missing distro packages when needed (Arch/Fedora/Debian names)
+- installs a current winetricks when a system-Wine path needs `dxvk2071`
+- installs the patched d2d1/dcomp Wine when a path needs it
+- installs prebuilt yabridge if `yabridgectl` is missing
+- creates the target prefix if needed
+- sets the Wine browser redirect for login pages
+- writes `~/.local/bin/reaper` with the right environment
+- configures other DAWs via `setup-daw-compat.sh`
+- registers the VST3 directory and runs `yabridgectl sync`
+- copies the UAD helpers to `~/.local/bin`
+- writes the Cradle URL handler when you choose that path
+
+It refuses to run the patched Wine against `~/.wine`, and leaves existing
+prefixes untouched unless one is the target.
 
 ## Activation notes
 
@@ -113,32 +161,22 @@ See [ELOY.md](ELOY.md) for the content path and licensing.
 - The browser must open the **current** activation URL. If a page says
   "Activating plugin.." forever, close it, click **Activate** again, and use the
   new browser window.
-- The wizard patches newly installed JUCE 8 plugins to the software renderer.
-  This is required for stable activation UI in AudioLoom/Eventide/Drumforge
-  plugins such as Honeycomb and Zenbox.
-- If the browser does not open, check
-  `~/.local/share/juce-wine-tools/urls.log` and launch the last URL manually.
+- For Cradle/GGD, the browser must be able to open `app.cradle://`. Run
+  `--type cradle` once; see [CRADLE-GGD.md](CRADLE-GGD.md).
+- PACE plugins with no license look like a hang. Run `check-ilok.sh` before
+  blaming yabridge.
+- UAD "License Missing" means the account does not own the product. The
+  component watcher cannot create an entitlement.
 
-## After it finishes
+## Logs
 
-- **BSA:** restart the Hub so it detects and activates the product; run
-  `bsa-sync`.
-- **Everything else:** launch REAPER with `~/.local/bin/reaper`.
-- If a GUI is blank or ignores clicks, see [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
-- If an installer exits with `-1073741819`, see
-  [BSA-INSTALLERS.md](BSA-INSTALLERS.md).
+| What | Where |
+| --- | --- |
+| Wizard / UAD watcher | `~/.uad-watch.log` |
+| UA Connect | `~/.wine-slate/drive_c/users/*/AppData/Local/Universal Audio/Logs/` |
+| Cradle callback | `~/.local/state/cradle-hub-handler.log` |
+| Wine browser URLs | `~/.local/share/juce-wine-tools/urls.log` |
+| ni-wine | `~/.local/state/ni-wine/` |
+| Native Access | `~/.wine-ni/drive_c/users/Public/Documents/Native Instruments/Logs/` |
 
-## Verified with the wizard
-
-- Canvas Audio Honeycomb 1.0.9 (JUCE 8.0.12): installed, patched, activated
-- Canvas Audio 8K 1.0.12 (JUCE 8.0.12): installed, patched, activated
-- BSA CR-1, Silencer, Low Control: install/activation paths tested separately
-
-## Limitations
-
-- Vendor installers, content, and licenses are not included.
-- The wizard cannot sign in to a vendor account for you.
-- The BSA Hub is not installed by the wizard; use [FEDORA.md](FEDORA.md),
-  [ARCH.md](ARCH.md), or [FROM-SCRATCH.md](FROM-SCRATCH.md).
-- Automatic renderer patching applies to JUCE 8.0.x only; newer plugins are
-  left untouched.
+See [STUDIO-SETUP.md](STUDIO-SETUP.md) for the recommended order.
