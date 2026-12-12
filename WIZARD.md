@@ -115,6 +115,12 @@ Then download/copy the CasaGrande content as described in
 - If an installer exits with `-1073741819`, see
   [BSA-INSTALLERS.md](BSA-INSTALLERS.md).
 
+## Verified with the wizard
+
+- Canvas Audio Honeycomb 1.0.9 (JUCE 8.0.12): installed, patched, activated
+- Canvas Audio 8K 1.0.12 (JUCE 8.0.12): installed, patched, activated
+- BSA CR-1, Silencer, Low Control: install/activation paths tested separately
+
 ## Limitations
 
 - Vendor installers, content, and licenses are not included.

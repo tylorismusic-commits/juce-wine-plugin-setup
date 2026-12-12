@@ -34,6 +34,20 @@ Mix Bus 1.0.8 under the d2d1/dcomp-patched Wine. No glitching, no close on open.
 
 Clipper 1.2.4. On stock Wine this crashed before the window appeared.
 
+## Canvas Audio Honeycomb
+
+![Honeycomb Bass OD](screenshots/honeycomb.png)
+
+Honeycomb 1.0.9 (JUCE 8.0.12) after the wizard's software-renderer patch and
+Audioloom activation. Both the activation flow and the main UI work.
+
+## Canvas Audio 8K
+
+![8K](screenshots/8k.png)
+
+8K 1.0.12 (JUCE 8.0.12), installed by the guided wizard, auto-patched,
+activated, and running.
+
 ## Canvas Audio Zenbox (JUCE 8 software patch)
 
 ![Zenbox GUI](screenshots/zenbox.png)
