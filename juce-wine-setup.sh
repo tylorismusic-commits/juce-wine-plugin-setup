@@ -391,6 +391,7 @@ detect_features() {
         *amped*omni*|*wavebreaker*) NEEDS_D2D=1 ;;
         *mldrums*|*amped*roots*) NEEDS_D2D=0 ;;
         *eiosis*|*e2deesser*) USES_ILOK=1; ILOK_CLOUD=1 ;;
+        *eventide*) NEEDS_D2D=1 ;;
     esac
     if grep -aqiE 'd2d1\.dll|D2D1CreateFactory|Direct2D' "$inst" 2>/dev/null; then
         NEEDS_D2D=1
@@ -401,7 +402,8 @@ detect_features() {
 }
 
 choose_target() {
-    [ "$TYPE" = smart ] || return 0
+    [ "$TYPE" = smart ] || [ "$TYPE" = eventide ] || return 0
+    [ "$TYPE" = eventide ] && NEEDS_D2D=1
     detect_features "$INSTALLER"
     case "$TARGET" in
         d2d) TARGET=slate; NEEDS_D2D=1 ;;
@@ -558,7 +560,7 @@ echo "  category:  $(category_name "$TYPE")"
 echo "  installer: $INSTALLER"
 case "$TYPE" in
     bsa) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
-    smart) echo "  prefix:    $PREFIX ($([ "$TARGET" = slate ] && echo patched || echo system) Wine)" ;;
+    smart|eventide) echo "  prefix:    $PREFIX ($([ "$TARGET" = slate ] && echo patched || echo system) Wine)" ;;
     *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
 esac
 echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
@@ -645,7 +647,7 @@ if [ "$TYPE" != bsa ] && command -v wine >/dev/null 2>&1; then
 fi
 preflight_safety
 check_base
-if [ "$TYPE" = smart ] && [ "$TARGET" = slate ]; then
+if [ "$TARGET" = slate ]; then
     : # patched D2D Wine; no winetricks step
 else
     ensure_current_winetricks
@@ -672,7 +674,7 @@ the product, then run:
 If the installer failed with -1073741819, see BSA-INSTALLERS.md.
 EOF
         ;;
-    smart)
+    smart|eventide)
         ensure_slate_prefix
         if [ "$TARGET" = slate ]; then
             say "Installing into $PREFIX with patched Wine"

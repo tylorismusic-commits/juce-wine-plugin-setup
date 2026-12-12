@@ -120,6 +120,9 @@ patched D2D Wine instead:
 The router already sends `~/.wine-slate` to the patched Wine. Verified with
 ML Amped Omni: 8,959 host/plugin messages, no crash.
 
+Eventide's plugins are D2D as well; they live in `~/.wine-slate` and all 38
+load-tested successfully there.
+
 ML Wavebreaker is the same: the GDI patch stops the crash but the knobs still
 wiggle/flicker. See [ML-SOUND-LAB.md](ML-SOUND-LAB.md) for the per-plugin table. Copy it to `~/.wine-slate`, restore its original D2D binary,
 disable the `~/.wine` copies (both `Program Files` and `Program Files (x86)`),

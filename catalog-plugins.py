@@ -94,6 +94,8 @@ def status_for(vendor, name):
     n = name.lower()
     if v.startswith("universal audio") or n.startswith("uaudio_"):
         return "BROKEN — opens, license verification fails", "GUI opens; UAD license never verifies (UA Connect worked, migrated licenses still fail). Unusable."
+    if v == "eventide":
+        return "WORKS (verified)", "D2D; runs in ~/.wine-slate."
     if "eiosis" in n or "e2deesser" in n:
         return "WORKS (verified)", "iLok; runs in ~/.wine-slate."
     if "stl controlhub" in n or ("stl" in v and "controlhub" in n):

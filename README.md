@@ -55,7 +55,7 @@ More, including Silencer and a fresh-prefix sign-in test:
 | Prefix | Wine | Purpose |
 | --- | --- | --- |
 | `~/.wine-bsa` | patched d2d1/dcomp Wine | BSA Hub, BSA plugins, BSA installs |
-| `~/.wine-slate` | patched d2d1/dcomp Wine | Slate/JST cloud + ML Sound Lab D2D plugins |
+| `~/.wine-slate` | patched d2d1/dcomp Wine | Slate/JST cloud, Eventide and other D2D plugins |
 | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | Eloy Drums and all other non-BSA plugins (name is historical) |
 | other prefixes | system Wine | anything else |
 
