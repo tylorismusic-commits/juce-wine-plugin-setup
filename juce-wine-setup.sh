@@ -390,6 +390,7 @@ detect_features() {
     case "$base" in
         *amped*omni*|*wavebreaker*) NEEDS_D2D=1 ;;
         *mldrums*|*amped*roots*) NEEDS_D2D=0 ;;
+        *eiosis*|*e2deesser*) USES_ILOK=1; ILOK_CLOUD=1 ;;
     esac
     if grep -aqiE 'd2d1\.dll|D2D1CreateFactory|Direct2D' "$inst" 2>/dev/null; then
         NEEDS_D2D=1

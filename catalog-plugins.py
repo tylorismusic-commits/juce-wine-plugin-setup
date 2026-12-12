@@ -22,6 +22,7 @@ from collections import defaultdict
 HOME = os.path.expanduser("~")
 OUT_MD = os.path.join(HOME, "PLUGIN-CATALOG.md")
 OUT_CSV = os.path.join(HOME, "plugin-catalog.csv")
+RESULTS = os.path.join(HOME, "plugin-catalog-results.csv")
 
 
 def prefix_label(prefix):
@@ -77,6 +78,7 @@ def infer_vendor(path, name):
         (("eventide", "omnipressor", "quadravox"), "Eventide"),
         (("drumforge",), "Drumforge"),
         (("amplitude", "t-racks", "quad compressor", "quad image", "quad limiter", "quad saturator"), "IK Multimedia"),
+        (("eiosis", "e2deesser"), "Eiosis"),
         (("vxbx", "vx-bx"), "Maciel Audio"),
         (("waves",), "Waves"),
         (("tdr ", "kotelnikov", "molotok", "nova"), "Tokyo Dawn Labs"),
@@ -92,6 +94,8 @@ def status_for(vendor, name):
     n = name.lower()
     if v.startswith("universal audio") or n.startswith("uaudio_"):
         return "BROKEN — opens, license verification fails", "GUI opens; UAD license never verifies (UA Connect worked, migrated licenses still fail). Unusable."
+    if "eiosis" in n or "e2deesser" in n:
+        return "WORKS (verified)", "iLok; runs in ~/.wine-slate."
     if "stl controlhub" in n or ("stl" in v and "controlhub" in n):
         return "REMOVED", "Removed after account cancellation/credentials failed."
     if any(x in n for x in ("inf eq", "infinity eq", "inf horizon")):
@@ -126,6 +130,11 @@ def status_for(vendor, name):
 
 
 def main():
+    results = {}
+    if os.path.exists(RESULTS):
+        for r in csv.DictReader(open(RESULTS, encoding="utf-8")):
+            results[(r.get("vendor", "").lower(), r.get("plugin", "").lower())] = r
+
     status = subprocess.check_output(["yabridgectl", "status"], text=True)
     current = None
     plugins = {}
@@ -160,6 +169,14 @@ def main():
     rows = []
     for item in plugins.values():
         status_text, note = status_for(item["vendor"], item["plugin"])
+        tr = results.get((item["vendor"].lower(), item["plugin"].lower()))
+        if status_text == "INSTALLED" and tr:
+            if tr.get("test_result") == "WORKS":
+                status_text = "WORKS (load-tested)"
+                note = f"Headless carla load test: {tr.get('test_note', 'loaded')}; audio not audited."
+            elif tr.get("test_result") == "FAILED":
+                status_text = "FAILED (load test)"
+                note = f"Headless carla load test: {tr.get('test_note', 'failed')}."
         rows.append({
             "vendor": item["vendor"],
             "plugin": item["plugin"],
@@ -202,14 +219,18 @@ def main():
         counts[r["status"].split(" —")[0]] += 1
 
     works = [r for r in rows if r["status"].startswith("WORKS")]
-    broken = [r for r in rows if r["status"].startswith(("BROKEN", "REMOVED"))]
+    broken = [r for r in rows if r["status"].startswith(("BROKEN", "REMOVED", "FAILED"))]
 
     lines = []
     lines.append("# Plugin catalog\n")
     lines.append(f"Generated from `yabridgectl status` on {os.uname().nodename}.\n")
     lines.append("## Summary\n")
+    verified = [r for r in works if r["status"].startswith(("WORKS (verified)", "WORKS (reported)"))]
+    loadtested = [r for r in works if r["status"].startswith("WORKS (load-tested)")]
     lines.append(f"- **{len(rows)}** unique plugin entries")
-    lines.append(f"- **{len(works)}** working (verified or reported)")
+    lines.append(f"- **{len(works)}** working total")
+    lines.append(f"  - {len(verified)} verified / user-reported")
+    lines.append(f"  - {len(loadtested)} load-tested (GUI instantiated; audio not audited)")
     lines.append(f"- **{len(broken)}** broken/removed")
     lines.append(f"- **{counts.get('INSTALLED', 0)}** installed but untested\n")
     lines.append("### Prefix legend\n")
