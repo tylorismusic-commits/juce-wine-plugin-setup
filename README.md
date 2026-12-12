@@ -36,7 +36,7 @@ It also contains the tested fixes for:
 | iLok/PACE plugin hangs (Slate, JST, Soundtoys) | **[PACE-ILOK.md](PACE-ILOK.md)** |
 | Install/update **Slate Digital** or **Kilohearts** | **[SLATE.md](SLATE.md)** + `./slate-versions.sh` |
 | Install **ML Sound Lab** (MLDrums, Amped Roots, Omni, Wavebreaker) | **[ML-SOUND-LAB.md](ML-SOUND-LAB.md)** |
-| Install **UAD / UA Connect** plugins | **[UAD.md](UAD.md)** + `--type uad` |
+| Install **UAD / UA Connect** plugins (in `~/.wine-slate`) | **[UAD.md](UAD.md)** + `--type uad` |
 | Installer/deletes fail with "Operation not permitted" | `lsattr -d ...` (see PACE-ILOK.md) |
 | See what a working setup looks like | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** |
 
@@ -56,7 +56,7 @@ More, including Silencer and a fresh-prefix sign-in test:
 | Prefix | Wine | Purpose |
 | --- | --- | --- |
 | `~/.wine-bsa` | patched d2d1/dcomp Wine | BSA Hub, BSA plugins, BSA installs |
-| `~/.wine-slate` | patched d2d1/dcomp Wine | Slate/JST cloud, Eventide and other D2D plugins |
+| `~/.wine-slate` | patched d2d1/dcomp Wine | Slate/JST cloud, Eventide, UAD and other D2D plugins |
 | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | Eloy Drums and all other non-BSA plugins (name is historical) |
 | other prefixes | system Wine | anything else |
 

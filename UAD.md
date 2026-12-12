@@ -1,14 +1,15 @@
 # UAD (UA Connect + PACE)
 
-UADx plugins get their license from **UA Connect → PACE**. They do not appear
-in `iloktool auths` like Soundtoys/Slate, so a blank iLok list is not the whole
-story.
+UADx plugins get their license from **UA Connect → PACE**. The working prefix
+here is **`~/.wine-slate`** (the patched Wine used by Slate/Eventide), not
+`~/.wine`. UA Connect under `~/.wine-slate` exposed 12 licensed plugins; the
+same account under `~/.wine` only showed Pultec.
 
 ## What has to be running
 
 - UA Connect, signed in.
 - PACE (`PaceLicenseDServices`) in the **same prefix** as the plugins.
-- The plugin and UA Connect must be in that same prefix (`~/.wine`).
+- The plugin and UA Connect in **`~/.wine-slate`**.
 
 Check UA Connect's cloud-helper log for:
 

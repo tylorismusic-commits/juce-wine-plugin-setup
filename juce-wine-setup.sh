@@ -473,8 +473,8 @@ choose_target() {
 }
 
 ensure_slate_prefix() {
-    [ "$TYPE" = smart ] || return 0
-    [ "$TARGET" = slate ] || return 0
+    if [ "$TYPE" != smart ] && [ "$TYPE" != uad ]; then return 0; fi
+    if [ "$TYPE" = smart ] && [ "$TARGET" != slate ]; then return 0; fi
     if [ ! -d "$PREFIX/drive_c" ]; then
         say "Creating $PREFIX with patched Wine"
         cmd env WINEPREFIX="$PREFIX" WINEDEBUG=-all "$PATCHED_WINE_ROOT/bin/wineboot" -u
@@ -561,7 +561,10 @@ fi
 [ -f "$INSTALLER" ] || die "installer not found: $INSTALLER"
 
 choose_target
-[ "$TYPE" = uad ] && PATCH=0
+if [ "$TYPE" = uad ]; then
+    PATCH=0
+    [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX"
+fi
 
 say "Setup plan"
 echo "  category:  $(category_name "$TYPE")"
@@ -569,7 +572,7 @@ echo "  installer: $INSTALLER"
 case "$TYPE" in
     bsa) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
     smart|eventide) echo "  prefix:    $PREFIX ($([ "$TARGET" = slate ] && echo patched || echo system) Wine)" ;;
-    uad) echo "  prefix:    ${PREFIX:-$HOME/.wine} (system Wine)" ;;
+    uad) echo "  prefix:    ${PREFIX:-$SLATE_PREFIX} (patched Wine)" ;;
     *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
 esac
 echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
@@ -684,16 +687,22 @@ If the installer failed with -1073741819, see BSA-INSTALLERS.md.
 EOF
         ;;
     uad)
-        [ -z "$PREFIX" ] && PREFIX="$HOME/.wine"
-        setup_eloy_prefix
+        [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX"
+        TARGET=slate
+        ensure_slate_prefix
+        ensure_router
+        ensure_reaper_wrapper
+        setup_daw_compat
         if [ -n "$LICENSE_INSTALLER" ]; then
-            run_installer "$PREFIX" wine winepath "$LICENSE_INSTALLER"
+            run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
+                "$PATCHED_WINE_ROOT/bin/winepath" "$LICENSE_INSTALLER"
         elif [ ! -f "$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ]; then
             echo "WARNING: PACE License Support is not installed in $PREFIX." >&2
             echo "Install it with --license-installer or from iLok.com." >&2
         fi
-        run_installer "$PREFIX" wine winepath "$INSTALLER"
-        cmd env WINEPREFIX="$PREFIX" wine sc start PaceLicenseDServices >/dev/null 2>&1 || true
+        run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
+            "$PATCHED_WINE_ROOT/bin/winepath" "$INSTALLER"
+        cmd env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" sc start PaceLicenseDServices >/dev/null 2>&1 || true
         if [ "$DRY" -eq 0 ]; then
             mkdir -p "$HOME/.local/bin"
             for helper in uad-capture.sh uad-install-captured.sh uad-watch-install.sh; do
@@ -711,7 +720,7 @@ EOF
                 echo "Auto-installer started; log: ~/.uad-watch.log"
             fi
             if [ -f "$PREFIX/drive_c/Program Files/UA Connect/UA Connect.exe" ]; then
-                setsid env WINEPREFIX="$PREFIX" /usr/bin/wine "C:\\Program Files\\UA Connect\\UA Connect.exe" >/tmp/uad-uaconnect.log 2>&1 &
+                setsid env WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" "C:\\Program Files\\UA Connect\\UA Connect.exe" >/tmp/uad-uaconnect.log 2>&1 &
                 echo "UA Connect launched."
             fi
         else
@@ -723,7 +732,7 @@ UAD setup complete in $PREFIX.
 
 Next:
   1. Launch UA Connect and sign in:
-       WINEPREFIX="$PREFIX" wine "C:\\Program Files\\UA Connect\\UA Connect.exe"
+       WINEPREFIX="$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" "C:\\Program Files\\UA Connect\\UA Connect.exe"
   2. Wait until PACE and UA Connect are both running.
   3. In UA Connect click Download / Download All for a plugin.
      The background auto-installer installs the components as they arrive.

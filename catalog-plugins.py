@@ -92,10 +92,18 @@ def infer_vendor(path, name):
 def status_for(vendor, name):
     v = vendor.lower()
     n = name.lower()
-    if n in ("uaudio_pultec_eqp-1a", "uaudio_pultec_hlf-3c", "uaudio_pultec_meq-5"):
-        return "WORKS (verified)", "UA Connect components extracted manually; PACE reports FullActive."
+    uad_ok = {
+        "uaudio_610_a", "uaudio_610_b", "uaudio_century_channel_strip",
+        "uaudio_polymax", "uaudio_pultec_eqp-1a", "uaudio_pultec_hlf-3c",
+        "uaudio_pultec_meq-5", "uaudio_pure_plate", "uaudio_showtime_amp",
+        "uaudio_teletronix_la-2a_tc", "uaudio_ua_1176", "uaudio_verve_essentials",
+    }
+    if n in uad_ok:
+        return "WORKS (verified)", "PACE full license in ~/.wine-slate (valid/full true)."
+    if n == "uaudio_hemisphere":
+        return "BROKEN — no license", "PACE reports NotLicensed in ~/.wine-slate; no entitlement."
     if v.startswith("universal audio") or n.startswith("uaudio_"):
-        return "BROKEN — License Missing in UA Connect", "UA Connect shows no entitlement/activation for this product; components may also be absent. Legit license/activation required."
+        return "BROKEN — License Missing in UA Connect", "No entitlement/activation in the signed-in UA account; legit license required."
     if v == "eventide":
         return "WORKS (verified)", "D2D; runs in ~/.wine-slate."
     if "eiosis" in n or "e2deesser" in n:
