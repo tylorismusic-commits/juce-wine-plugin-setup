@@ -364,10 +364,21 @@ mkdir -p "\$(dirname "\$log")"
 printf '%s %s\\n' "\$(date -Is)" "\$url" >> "\$log"
 app="\$(xdg-settings get default-web-browser 2>/dev/null)"
 app="\${app%.desktop}"
-if [ -n "\$app" ] && flatpak info "\$app" >/dev/null 2>&1; then
-    exec flatpak run "\$app" --new-tab "\$url"
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a "Wine plugin" "Opening activation page" "\$url" >/dev/null 2>&1 &
 fi
-exec /usr/bin/xdg-open "\$url"
+if [ -n "\$app" ] && flatpak info "\$app" >/dev/null 2>&1; then
+    if flatpak run "\$app" --new-window "\$url" >>"\$log" 2>&1; then
+        exit 0
+    fi
+fi
+if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "\$url" >>"\$log" 2>&1 && exit 0
+fi
+if command -v gio >/dev/null 2>&1; then
+    gio open "\$url" >>"\$log" 2>&1 && exit 0
+fi
+exit 1
 URL
         chmod +x "$URL_HANDLER"
         WINEPREFIX="$PREFIX" WINEDEBUG=-all "$WINE_BIN" reg add \

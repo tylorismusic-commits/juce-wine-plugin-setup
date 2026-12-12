@@ -13,15 +13,26 @@ url="$1"
 log="$HOME/.local/share/juce-wine-tools/urls.log"
 mkdir -p "$(dirname "$log")"
 printf '%s %s\n' "$(date -Is)" "$url" >> "$log"
+
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a "Wine plugin" "Opening activation page" "$url" >/dev/null 2>&1 &
+fi
+
 app="$(xdg-settings get default-web-browser 2>/dev/null || true)"
 app="${app%.desktop}"
 if [ -n "$app" ] && command -v flatpak >/dev/null 2>&1 && flatpak info "$app" >/dev/null 2>&1; then
-    exec flatpak run "$app" --new-tab "$url"
+    if flatpak run "$app" --new-window "$url" >>"$log" 2>&1; then
+        exit 0
+    fi
 fi
 if command -v xdg-open >/dev/null 2>&1; then
-    exec xdg-open "$url"
+    xdg-open "$url" >>"$log" 2>&1 && exit 0
 fi
-exec gio open "$url"
+if command -v gio >/dev/null 2>&1; then
+    gio open "$url" >>"$log" 2>&1 && exit 0
+fi
+exit 1
+
 SH
 chmod +x "$URL_HANDLER"
 
