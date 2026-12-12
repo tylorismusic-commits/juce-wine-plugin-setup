@@ -154,6 +154,20 @@ In the yabridge log, Eloy should report the system Wine version (for example
 - **Do not** apply `patch-juce-software.py` to Eloy; it is JUCE 9 and does not
   need it.
 
+## Ubuntu / Debian
+
+Install the packages (see [DEBIAN-UBUNTU.md](DEBIAN-UBUNTU.md)), then use the
+wizard:
+
+```bash
+sh juce-wine-setup.sh --type eloy \
+  --installer "/path/to/Eloy Drums 1.2.1 Windows.msi" \
+  --content "/path/to/Bogren/Eloy Drums"
+```
+
+If your distro Wine is older than 10, install WineHQ Staging first; Eloy is JUCE
+9 and may not run on Wine 8/9.
+
 ## Arch
 
 The same steps apply. The generic prefix helper can create the Eloy prefix:

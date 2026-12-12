@@ -47,6 +47,8 @@ there. It is the shared prefix for all non-BSA plugins; the name is historical.
 It also:
 
 - installs missing distro packages if needed (Arch/Fedora/Debian package names)
+- installs a current winetricks if the distro version lacks `dxvk2071`
+- warns when system Wine is older than 10 (common on Ubuntu/Debian)
 - installs prebuilt yabridge if `yabridgectl` is missing
 - creates the prefix if needed
 - sets the Wine browser redirect

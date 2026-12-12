@@ -84,7 +84,7 @@ pkgs_for_pm() {
     case "$PM" in
         pacman) echo "wine-staging winetricks cabextract p7zip curl tar xz zstd python python-xlib python-dbus python-gobject openssl xdg-utils" ;;
         dnf)    echo "wine winetricks cabextract p7zip curl tar xz zstd python3 openssl xdg-utils" ;;
-        apt)    echo "wine winetricks cabextract p7zip-full curl tar xz-utils zstd python3 python3-xlib python3-dbus python3-gobject openssl xdg-utils" ;;
+        apt)    echo "wine winetricks cabextract p7zip-full curl tar xz-utils zstd python3 python3-xlib python3-dbus python3-gi openssl xdg-utils" ;;
         *)      echo "" ;;
     esac
 }
@@ -102,7 +102,12 @@ install_packages() {
 
 check_base() {
     missing=""
-    for c in wine winetricks curl tar zstd python3 openssl; do
+    base="curl tar zstd python3 openssl"
+    case "$TYPE" in
+        bsa) need="" ;;  # patched Wine is installed separately
+        *)   need="wine winetricks" ;;
+    esac
+    for c in $need $base; do
         command -v "$c" >/dev/null 2>&1 || missing="$missing $c"
     done
     [ -z "$missing" ] && return 0
@@ -110,9 +115,28 @@ check_base() {
         die "missing commands:$missing. Install them or rerun without --no-deps."
     fi
     install_packages
-    for c in wine winetricks curl tar zstd python3 openssl; do
+    for c in $need $base; do
         command -v "$c" >/dev/null 2>&1 || die "still missing '$c'. See README.md requirements."
     done
+}
+
+ensure_current_winetricks() {
+    [ "$TYPE" = bsa ] && return 0
+    command -v winetricks >/dev/null 2>&1 || return 0
+    if winetricks list-all 2>/dev/null | grep -q '^dxvk2071'; then
+        return 0
+    fi
+    say "Installing current winetricks (distro version lacks dxvk2071)"
+    mkdir -p "$HOME/.local/bin"
+    if [ "$DRY" -eq 1 ]; then
+        echo "  would download current winetricks to ~/.local/bin/winetricks"
+        return 0
+    fi
+    curl -fsSL -o "$HOME/.local/bin/winetricks" \
+        "https://raw.githubusercontent.com/Winetricks/winetricks/master/src/winetricks" ||
+        die "could not download winetricks; install a newer winetricks manually"
+    chmod +x "$HOME/.local/bin/winetricks"
+    export PATH="$HOME/.local/bin:$PATH"
 }
 
 # ------------------------------------------------------------------- helpers
@@ -226,7 +250,11 @@ setup_bsa_prefix() {
             "$TOOLS/install-wine-d2d.sh"
         fi
     fi
-    new_prefix "$BSA_PREFIX"
+    if [ ! -d "$BSA_PREFIX/drive_c" ]; then
+        say "Creating $BSA_PREFIX with the patched Wine"
+        cmd env WINEPREFIX="$BSA_PREFIX" WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml=' \
+            "$HOME/.local/share/wine-d2d1-dcomp/bin/wineboot" -u
+    fi
     ensure_router
     if [ -x "$TOOLS/install-browser-handler.sh" ] && [ "$DRY" -eq 0 ]; then
         PREFIX="$BSA_PREFIX" "$TOOLS/install-browser-handler.sh" >/dev/null 2>&1 || true
@@ -394,7 +422,17 @@ if [ "$DRY" -eq 1 ]; then
 fi
 
 # -------------------------------------------------------------------- checks
+if [ "$TYPE" != bsa ] && command -v wine >/dev/null 2>&1; then
+    wv="$(wine --version 2>/dev/null | sed -E 's/.*wine-([0-9]+).*/\1/' || echo 0)"
+    case "$wv" in ''|*[!0-9]*) wv=0 ;; esac
+    if [ "$wv" -lt 10 ]; then
+        echo "WARNING: system Wine is $(wine --version 2>/dev/null)." >&2
+        echo "AudioLoom/Eventide/Drumforge/Eloy usually need Wine 10/11." >&2
+        echo "See DEBIAN-UBUNTU.md for WineHQ instructions." >&2
+    fi
+fi
 check_base
+ensure_current_winetricks
 ensure_tools
 ensure_yabridge
 

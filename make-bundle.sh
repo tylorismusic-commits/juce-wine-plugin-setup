@@ -45,7 +45,7 @@ for f in install-bsa-fedora.sh install-bsa-arch.sh install-browser-handler.sh \
          juce-wine-setup.sh WIZARD.md \
          wine-sni-bridge.service WINE-D2D.md HUB.md TRAY.md ARCH.md ELOY.md \
          install-eloy-fedora.sh \
-         FEDORA.md FROM-SCRATCH.md README.md; do
+         FEDORA.md DEBIAN-UBUNTU.md FROM-SCRATCH.md README.md; do
     src="$(dirname "$0")/$f"
     [ -f "$src" ] && cp -a "$src" "$TMP/"
 done

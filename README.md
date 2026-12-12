@@ -74,6 +74,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[WIZARD.md](WIZARD.md)** | One interactive script: checks the system, asks what you install, picks prefix/Wine/patch |
 | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** | Build the patched setup using your own BSA Hub installer |
 | **[FEDORA.md](FEDORA.md)** | Portable bundle and install steps on Fedora 44/45 |
+| **[DEBIAN-UBUNTU.md](DEBIAN-UBUNTU.md)** | Ubuntu/Debian packages, Wine version notes, wizard usage |
 | **[ARCH.md](ARCH.md)** | Arch packages, reference versions, manual setup |
 | **[WINE-D2D.md](WINE-D2D.md)** | Why BSA needs the patched Wine, prefix layout, verification |
 | **[BSA-INSTALLERS.md](BSA-INSTALLERS.md)** | Patch JUCE 8.0.0 installers that crash with `-1073741819` |
@@ -180,6 +181,7 @@ command output and the `wine version` line when asking for help.
 ├── WIZARD.md                 ← guided installer
 ├── FROM-SCRATCH.md           ← build with your own Hub installer
 ├── FEDORA.md                 ← Fedora bundle and install
+├── DEBIAN-UBUNTU.md          ← Ubuntu/Debian setup
 ├── ARCH.md                   ← Arch reference setup
 ├── WINE-D2D.md               ← BSA patched-Wine prefix
 ├── BSA-INSTALLERS.md         ← crashing JUCE 8.0.0 installers
