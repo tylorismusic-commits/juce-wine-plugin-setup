@@ -93,3 +93,18 @@ recur.
 The BSA licenses are copied into `~/.wine-bsa`. If the Hub (running in
 `~/.wine-eloy`) re-activates and writes new license files, copy them into the
 matching paths under `~/.wine-bsa`.
+
+
+## Other JUCE + Direct2D plugins
+
+The software-renderer patch is not BSA-only. Any JUCE 8 plugin importing
+`d2d1.dll` / `dxgi.dll` / `d3d11.dll` can use it. For example ML Wavebreaker
+(ML Sound Lab):
+
+```bash
+python3 patch-juce-software.py \
+  "$HOME/.wine/drive_c/Program Files/Common Files/VST3/MLWavebreaker.vst3" --apply
+```
+
+It creates a `.orig` backup; `--revert` restores it. Rescan the plugin in the
+DAW afterwards. This is independent of Slate and of the BSA prefix.
