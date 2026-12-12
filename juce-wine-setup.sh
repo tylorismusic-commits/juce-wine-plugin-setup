@@ -96,7 +96,14 @@ install_packages() {
     case "$PM" in
         pacman) cmd sudo pacman -S --needed --noconfirm $pkgs ;;
         dnf)    cmd sudo dnf install -y $pkgs ;;
-        apt)    cmd sudo apt-get update; cmd sudo apt-get install -y $pkgs ;;
+        apt)
+            if command -v dpkg >/dev/null 2>&1 && \
+               ! dpkg --print-foreign-architectures 2>/dev/null | grep -qx i386; then
+                cmd sudo dpkg --add-architecture i386
+            fi
+            cmd sudo apt-get update
+            cmd sudo apt-get install -y $pkgs
+            ;;
     esac
 }
 
