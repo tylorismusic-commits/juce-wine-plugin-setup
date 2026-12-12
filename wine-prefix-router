@@ -14,6 +14,13 @@ case " $* " in
 esac
 
 if [ "$use_patched" -eq 1 ]; then
+    # Never let the patched Wine fall back to the default ~/.wine prefix. If a
+    # caller routed by plugin path but forgot WINEPREFIX, Wine would otherwise
+    # start a second services.exe/PACE service inside ~/.wine and hang iLok.
+    case "${WINEPREFIX%/}" in
+        "$HOME/.wine-bsa") ;;
+        *) export WINEPREFIX="$HOME/.wine-bsa" ;;
+    esac
     unset WINESERVER
     exec "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" "$@"
 fi

@@ -93,31 +93,78 @@ that some plugins can freeze Ardour. Ardour 9.10 is newer; test heavy plugins
 
 ## iLok / PACE plugins
 
-iLok/PACE plugins are different from normal VST3s: they use a licensing service
-that must run in the same Wine prefix/version as the plugin host.
+iLok/PACE plugins are different from normal VST3s: at load time they call a
+licensing service (`LDSvc.exe`) that must run in the **same prefix and the same
+Wine build** as the plugin host. When that service is missing, duplicated, or
+started by the wrong Wine build, the plugin hangs before its window ever appears.
+
+Typical symptom: yabridge's log ends at
+
+```text
+Preparing to load VST3 plugin at '...'
+```
+
+and nothing else happens. The plugin never creates a window. This is PACE, not
+yabridge and not the router.
+
+### Do
 
 - Keep iLok plugins and **iLok License Manager** in a normal system-Wine prefix
-  such as `~/.wine-eloy` or `~/.wine`.
+  such as `~/.wine` or `~/.wine-eloy`.
 - Do **not** install iLok plugins into `~/.wine-bsa`; that prefix uses the
-  patched Wine and PACE can fail to scan/authorize there.
-- Check where a plugin lives:
-  ```bash
-  readlink ~/.vst3/yabridge/PluginName.vst3/Contents/x86_64-win/PluginName.vst3
-  ```
-- If a plugin is in `~/.wine-bsa`, reinstall it into `~/.wine-eloy` (or `~/.wine`)
-  and run the iLok License Manager in that same prefix.
-- If iLok plugins are already in a normal prefix but fail only when
-  `WINELOADER` is set, use a **separate DAW launch** for BSA sessions:
-  ```bash
-  # normal Ardour for iLok/system-Wine plugins
-  ardour9
+  patched Wine and PACE will not work there.
+- Make sure the patched Wine never touches `~/.wine` (see below).
 
-  # BSA sessions (or the generated ~/.local/bin/ardour wrapper)
-  WINELOADER="$HOME/.local/bin/wine-prefix-router" ardour9
-  ```
-  The router should normally fall back to system Wine for non-BSA prefixes; if
-  PACE still rejects it, removing the global `WINELOADER` and scoping it to the
-  BSA launch is the reliable workaround.
+### Diagnose
+
+```bash
+./check-ilok.sh
+./check-ilok.sh "Howard Benson"
+```
+
+It prints each plugin's real path/prefix, every running `LDSvc.exe` and
+`services.exe` with the Wine build and prefix that started it, and the stale
+yabridge host count.
+
+### The duplicate-service trap
+
+`~/.wine` must be managed by **system Wine only**. If the patched Wine is ever
+started without `WINEPREFIX` set, it falls back to `~/.wine` and starts a second
+`services.exe` plus a second PACE `LDSvc.exe`. The two licensing services then
+fight over the same prefix and every legit iLok plugin hangs.
+
+The router now forces `WINEPREFIX=~/.wine-bsa` whenever it routes a BSA plugin,
+so this cannot happen from yabridge. If it already happened, clean it up:
+
+```bash
+# close REAPER/Ardour first
+WINEPREFIX="$HOME/.wine" wineserver -k
+WINEPREFIX="$HOME/.wine" wineboot -u
+```
+
+Then open **iLok License Manager** once from that prefix, confirm the license is
+activated for this machine, and load the plugin.
+
+If `PACE License Support` itself is wedged (`sc query` shows `STOP_PENDING`),
+reinstall the current License Support installer into `~/.wine`:
+
+```bash
+WINEPREFIX="$HOME/.wine" wine "/path/to/LicenseSupportInstallerWin64.exe"
+```
+
+### Separate launch modes
+
+The router falls back to system Wine for non-BSA prefixes, so normal iLok
+plugins should load with it. If a specific PACE build still dislikes the router,
+scope it to BSA sessions only:
+
+```bash
+# normal sessions: iLok / system-Wine plugins
+ardour9
+
+# BSA sessions
+WINELOADER="$HOME/.local/bin/wine-prefix-router" ardour9
+```
 
 ## Hub/installers
 

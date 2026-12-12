@@ -102,6 +102,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `sign-hub.sh` | Creates the local `Moonbase LLC` signing certificate |
 | `run-bsa-hub.sh` | Launches the Hub in `~/.wine-bsa` |
 | `setup-daw-compat.sh` | Writes session env + launchers for Ardour/Carla/Bitwig/Mixbus/Waveform |
+| `check-ilok.sh` | Diagnoses iLok/PACE plugins that hang before their window opens |
 | `bsa-auto-install.sh` | Watches Hub downloads and patches failing JUCE installers |
 | `bsa-sync.sh` | Registers the BSA prefix and runs `yabridgectl sync` |
 | `wine-prefix-router` | yabridge `WINELOADER` shim, routes by prefix |
@@ -207,6 +208,7 @@ command output and the `wine version` line when asking for help.
 ├── build-hub-unpacked.sh
 ├── sign-hub.sh
 ├── run-bsa-hub.sh
+├── check-ilok.sh
 ├── setup-daw-compat.sh
 ├── bsa-auto-install.sh
 ├── bsa-sync.sh
