@@ -114,6 +114,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `check-ilok.sh` | Diagnoses iLok/PACE plugins that hang before their window opens |
 | `slate-versions.sh` | Lists current Slate/Kilohearts builds and direct-download links |
 | `slate-cpu-render.sh` | Forces Slate plugins with the setting to CPU rendering (fixes Infinity EQ 2) |
+| `catalog-plugins.py` | Builds `~/PLUGIN-CATALOG.md` + CSV from `yabridgectl status` |
 | `bsa-auto-install.sh` | Watches Hub downloads and patches failing JUCE installers |
 | `bsa-sync.sh` | Registers the BSA prefix and runs `yabridgectl sync` |
 | `wine-prefix-router` | yabridge `WINELOADER` shim, routes by prefix |
@@ -225,6 +226,7 @@ command output and the `wine version` line when asking for help.
 ├── check-ilok.sh
 ├── slate-versions.sh
 ├── slate-cpu-render.sh
+├── catalog-plugins.py
 ├── setup-daw-compat.sh
 ├── bsa-auto-install.sh
 ├── bsa-sync.sh
