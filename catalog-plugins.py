@@ -95,7 +95,7 @@ def status_for(vendor, name):
     if n in ("uaudio_pultec_eqp-1a", "uaudio_pultec_hlf-3c", "uaudio_pultec_meq-5"):
         return "WORKS (verified)", "UA Connect components extracted manually; PACE reports FullActive."
     if v.startswith("universal audio") or n.startswith("uaudio_"):
-        return "BROKEN — opens, license verification fails", "GUI opens; UAD license never verifies (UA Connect worked, migrated licenses still fail). Unusable."
+        return "BROKEN — License Missing in UA Connect", "UA Connect shows no entitlement/activation for this product; components may also be absent. Legit license/activation required."
     if v == "eventide":
         return "WORKS (verified)", "D2D; runs in ~/.wine-slate."
     if "eiosis" in n or "e2deesser" in n:

@@ -696,14 +696,26 @@ EOF
         cmd env WINEPREFIX="$PREFIX" wine sc start PaceLicenseDServices >/dev/null 2>&1 || true
         if [ "$DRY" -eq 0 ]; then
             mkdir -p "$HOME/.local/bin"
-            for helper in uad-capture.sh uad-install-captured.sh; do
+            for helper in uad-capture.sh uad-install-captured.sh uad-watch-install.sh; do
                 if [ -x "$TOOLS/$helper" ]; then
                     cp "$TOOLS/$helper" "$HOME/.local/bin/$helper"
                     chmod +x "$HOME/.local/bin/$helper"
                 fi
             done
         else
-            echo "  would install uad-capture.sh and uad-install-captured.sh to ~/.local/bin"
+            echo "  would install uad-capture.sh, uad-install-captured.sh and uad-watch-install.sh to ~/.local/bin"
+        fi
+        if [ "$DRY" -eq 0 ]; then
+            if [ -x "$HOME/.local/bin/uad-watch-install.sh" ]; then
+                setsid sh "$HOME/.local/bin/uad-watch-install.sh" >"$HOME/.uad-watch.log" 2>&1 &
+                echo "Auto-installer started; log: ~/.uad-watch.log"
+            fi
+            if [ -f "$PREFIX/drive_c/Program Files/UA Connect/UA Connect.exe" ]; then
+                setsid env WINEPREFIX="$PREFIX" /usr/bin/wine "C:\\Program Files\\UA Connect\\UA Connect.exe" >/tmp/uad-uaconnect.log 2>&1 &
+                echo "UA Connect launched."
+            fi
+        else
+            echo "  would start uad-watch-install.sh and UA Connect"
         fi
         cat <<EOF
 
@@ -713,12 +725,14 @@ Next:
   1. Launch UA Connect and sign in:
        WINEPREFIX="$PREFIX" wine "C:\\Program Files\\UA Connect\\UA Connect.exe"
   2. Wait until PACE and UA Connect are both running.
-  3. In a second terminal, run:
-       uad-capture.sh
-  4. In UA Connect click Download / Download All for the plugin.
-  5. Stop the capture (Ctrl+C), then run:
-       uad-install-captured.sh
-  6. Rescan VST3 in the DAW.
+  3. In UA Connect click Download / Download All for a plugin.
+     The background auto-installer installs the components as they arrive.
+  4. If auto-install did not start, run:
+       uad-watch-install.sh
+  5. Rescan VST3 in the DAW.
+
+Only plugins shown as licensed/activatable in UA Connect can load. "License
+Missing" needs the corresponding UA/iLok entitlement.
 
 See UAD.md. Only install plugins shown as licensed/activatable in UA Connect.
 EOF

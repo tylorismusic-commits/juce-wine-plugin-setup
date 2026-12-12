@@ -40,23 +40,27 @@ PluginLib: uaudio_pultec_eqp-1a could not be found at
 C:\Program Files\Common Files\Universal Audio\Plug-Ins\....
 ```
 
-## Workaround: capture and extract the bundles
+## Automatic install (recommended)
+
+Start after signing in to UA Connect:
+
+```bash
+./uad-watch-install.sh
+```
+
+Then click **Download** / **Download All** in UA Connect. The watcher captures
+each `.tgz` before UA Connect deletes it and installs the VST3 and components
+automatically. It also runs `yabridgectl sync` when it exits (30 minute limit).
+
+The `--type uad` wizard starts this watcher and opens UA Connect for you.
+
+## Manual fallback
 
 1. Start PACE and UA Connect, sign in.
-2. In a terminal:
-   ```bash
-   ./uad-capture.sh
-   ```
-3. In UA Connect, click **Download** / **Download All** for the plugin.
-4. Wait for the download, then Ctrl+C the capture.
-5. Install the captured payloads:
-   ```bash
-   ./uad-install-captured.sh
-   ```
-   It extracts:
-   - `*.vst3` → `Common Files/VST3`
-   - `algo.bundle` / `gui.bundle` → `Common Files/Universal Audio/Plug-Ins/<plugin>.lunacomponent`
-6. Rescan VST3 in the DAW.
+2. In a terminal: `./uad-capture.sh`
+3. In UA Connect, click **Download**.
+4. Stop the capture (Ctrl+C), then run `./uad-install-captured.sh`.
+5. Rescan VST3 in the DAW.
 
 ## If the UI is blurry or REAPER crashes
 

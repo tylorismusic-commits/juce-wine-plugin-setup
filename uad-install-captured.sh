@@ -9,7 +9,13 @@ VST3="$W/Program Files/Common Files/VST3"
 PLUGROOT="$W/Program Files/Common Files/Universal Audio/Plug-Ins"
 [ -d "$SRC" ] || { echo "No capture dir: $SRC" >&2; exit 1; }
 mkdir -p "$VST3" "$PLUGROOT"
-find "$SRC" -name '*.tgz' 2>/dev/null | while IFS= read -r f; do
+if [ -f "$SRC" ]; then
+    FILES=$(printf '%s\n' "$SRC")
+else
+    FILES=$(find "$SRC" -name '*.tgz' 2>/dev/null)
+fi
+printf '%s\n' "$FILES" | while IFS= read -r f; do
+    [ -n "$f" ] || continue
     plugin=$(printf '%s\n' "$f" | sed -n 's#.*/\(uaudio_[^/]*\)/components/.*#\1#p')
     [ -n "$plugin" ] || continue
     T=$(mktemp -d)

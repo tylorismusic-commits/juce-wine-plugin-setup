@@ -118,6 +118,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `slate-cpu-render.sh` | Forces Slate plugins with the setting to CPU rendering (fixes Infinity EQ 2) |
 | `uad-capture.sh` | Captures UA Connect component `.tgz` downloads before Wine extraction fails |
 | `uad-install-captured.sh` | Extracts captured UAD VST3/component bundles into the prefix |
+| `uad-watch-install.sh` | Watches UA Connect downloads and installs UAD components automatically |
 | `catalog-plugins.py` | Builds `~/PLUGIN-CATALOG.md` + CSV from `yabridgectl status` |
 | `test-plugins.py` | Headless carla load test for cataloged plugins (Xvfb) |
 | `bsa-auto-install.sh` | Watches Hub downloads and patches failing JUCE installers |
@@ -233,6 +234,7 @@ command output and the `wine version` line when asking for help.
 ├── slate-versions.sh
 ├── uad-capture.sh
 ├── uad-install-captured.sh
+├── uad-watch-install.sh
 ├── slate-cpu-render.sh
 ├── catalog-plugins.py
 ├── test-plugins.py
