@@ -49,12 +49,23 @@ More, including Silencer and a fresh-prefix sign-in test:
 | Prefix | Wine | Purpose |
 | --- | --- | --- |
 | `~/.wine-bsa` | patched d2d1/dcomp Wine | BSA Hub, BSA plugins, BSA installs |
-| `~/.wine-eloy` | system Wine + DXVK 2.7.1 | Eloy Drums and other JUCE plugins |
+| `~/.wine-eloy` | system Wine + DXVK 2.7.1 | Eloy Drums and all other non-BSA plugins (name is historical) |
 | other prefixes | system Wine | anything else |
 
 `wine-prefix-router` chooses the Wine build from the plugin's prefix, so BSA
 plugins get the patched Wine and everything else gets system Wine. yabridge
 automatically uses the prefix containing each VST3.
+
+### Why is the prefix called `.wine-eloy`?
+
+**Bogren Digital Eloy Drums was the first plugin installed in that prefix**, so
+the name stuck. It is **not** Eloy-only: AudioLoom/Moonbase, Eventide,
+Drumforge, and any other non-BSA JUCE plugin also live there.
+
+The scripts keep the name so existing yabridge links, launchers, and licenses do
+not break. If you want a different prefix, set `ELOY_PREFIX` when running the
+Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
+
 
 ## Documentation map
 

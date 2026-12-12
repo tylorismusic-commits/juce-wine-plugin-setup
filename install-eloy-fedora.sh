@@ -12,14 +12,19 @@ PREFIX="${ELOY_PREFIX:-$HOME/.wine-eloy}"
 NO_DEPS=0
 FORCE=0
 MSI=""
+CONTENT=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --no-deps) NO_DEPS=1 ;;
         --force) FORCE=1 ;;
         --msi) MSI="${2:?--msi needs a path}"; shift ;;
+        --content) CONTENT="${2:?--content needs a path}"; shift ;;
         -h|--help)
-            echo "Usage: $0 [--no-deps] [--force] [--msi /path/to/Eloy.msi]"
+            echo "Usage: $0 [--no-deps] [--force] [--msi /path/to/Eloy.msi] [--content /path/to/Eloy\ Drums]"
+            echo
+            echo "  --msi PATH      run the Eloy installer after preparing the prefix"
+            echo "  --content PATH  copy an existing 'Bogren/Eloy Drums' content folder"
             exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
@@ -97,6 +102,23 @@ if [ -n "$MSI" ]; then
         WINEDEBUG=-all wine msiexec /i "$MSI_WIN"; then
         echo "MSI install failed. See ELOY.md for troubleshooting." >&2
         exit 1
+    fi
+fi
+
+if [ -n "$CONTENT" ]; then
+    [ -d "$CONTENT" ] || { echo "Content folder not found: $CONTENT" >&2; exit 1; }
+    SRC_CONTENT="$CONTENT"
+    for candidate in "$CONTENT/Eloy Drums" "$CONTENT/Bogren/Eloy Drums"; do
+        [ -d "$candidate" ] && SRC_CONTENT="$candidate" && break
+    done
+    DEST_CONTENT="$PREFIX/drive_c/users/Public/Documents/Bogren/Eloy Drums"
+    echo "==> Copying Eloy content"
+    mkdir -p "$DEST_CONTENT"
+    cp -a "$SRC_CONTENT/." "$DEST_CONTENT/"
+    if [ -d "$DEST_CONTENT/Kits" ]; then
+        echo "    content copied"
+    else
+        echo "    WARNING: copied folder has no Kits/ directory; check the source path" >&2
     fi
 fi
 

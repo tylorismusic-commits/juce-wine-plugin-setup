@@ -13,7 +13,7 @@ Forcing JUCE's software renderer or software images does **not** fix this.
 
 | Prefix | Wine | Contents |
 | --- | --- | --- |
-| `~/.wine-eloy` | system Wine (11.23) | Eloy, Zenbox, Drumforge, original Hub install (source) |
+| `~/.wine-eloy` | system Wine (11.23) | Eloy, AudioLoom, Eventide, Drumforge, other non-BSA plugins; name is historical |
 | `~/.wine-bsa` | patched d2d1/dcomp Wine (11.0) | BSA Hub, Mix Bus, Clipper, CR-1 |
 
 The split matters because the patched Wine fixes the BSA GUIs but renders the

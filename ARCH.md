@@ -78,7 +78,7 @@ Use one or the other, not both at the same time.
 
 | Prefix | Wine | Contents |
 | --- | --- | --- |
-| `~/.wine-eloy` | system `wine-staging` | Eloy Drums, Zenbox, Drumforge, other JUCE plugins |
+| `~/.wine-eloy` | system `wine-staging` | Eloy Drums, AudioLoom, Eventide, Drumforge, other non-BSA JUCE plugins (name is historical) |
 | `~/.wine-bsa` | patched d2d1/dcomp Wine | BSA Hub and BSA plugins |
 
 `wine-prefix-router` routes yabridge hosts by prefix.

@@ -41,6 +41,9 @@ It then shows a plan before doing anything.
 | AudioLoom / Eventide / Drumforge / JUCE 8 | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | patches newly installed JUCE 8 plugins |
 | Eloy Drums / newer JUCE | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | no renderer patch |
 
+`~/.wine-eloy` is named after Eloy Drums because it was the first plugin put
+there. It is the shared prefix for all non-BSA plugins; the name is historical.
+
 It also:
 
 - installs missing distro packages if needed (Arch/Fedora/Debian package names)
@@ -76,17 +79,19 @@ Hub and run `bsa-sync`.
 ```bash
 sh /tmp/juce-wine-setup.sh \
   --type eloy \
-  --installer "/path/to/Eloy Drums 1.2.1 Windows.msi"
+  --installer "/path/to/Eloy Drums 1.2.1 Windows.msi" \
+  --content "/path/to/Bogren/Eloy Drums"
 ```
 
-Then download/copy the CasaGrande content as described in
-[ELOY.md](ELOY.md).
+`--content` is optional; omit it to let the plugin download the CasaGrande kit.
+See [ELOY.md](ELOY.md) for the content path and licensing.
 
 ## Non-interactive options
 
 ```text
 --type NAME        bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9
 --installer PATH   .exe, .msi, or a folder containing one
+--content PATH     Eloy content folder (optional)
 --prefix PATH      override the prefix
 --no-patch         do not apply the JUCE software-renderer patch
 --no-deps          do not install system packages

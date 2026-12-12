@@ -17,6 +17,7 @@ BSA_PREFIX="${BSA_PREFIX:-$HOME/.wine-bsa}"
 ELOY_PREFIX="${ELOY_PREFIX:-$HOME/.wine-eloy}"
 TYPE=""
 INSTALLER=""
+CONTENT=""
 PREFIX=""
 DRY=0
 NO_DEPS=0
@@ -38,6 +39,7 @@ questions. Non-interactive options:
 
   --type NAME        bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
+  --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
   --no-patch         do not apply the JUCE software-renderer patch
   --no-deps          do not install system packages
@@ -61,6 +63,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --type) TYPE="${2:?--type needs a value}"; shift ;;
         --installer) INSTALLER="${2:?--installer needs a path}"; shift ;;
+        --content) CONTENT="${2:?--content needs a path}"; shift ;;
         --prefix) PREFIX="${2:?--prefix needs a path}"; shift ;;
         --no-patch) PATCH=0 ;;
         --no-deps) NO_DEPS=1 ;;
@@ -418,6 +421,24 @@ EOF
         [ -z "$PREFIX" ] && PREFIX="$ELOY_PREFIX"
         setup_eloy_prefix
         run_installer "$PREFIX" wine winepath "$INSTALLER"
+        if [ -n "$CONTENT" ]; then
+            if [ ! -d "$CONTENT" ]; then
+                echo "WARNING: content folder not found: $CONTENT" >&2
+            else
+                SRC_CONTENT="$CONTENT"
+                for candidate in "$CONTENT/Eloy Drums" "$CONTENT/Bogren/Eloy Drums"; do
+                    [ -d "$candidate" ] && SRC_CONTENT="$candidate" && break
+                done
+                DEST_CONTENT="$PREFIX/drive_c/users/Public/Documents/Bogren/Eloy Drums"
+                say "Copying Eloy content"
+                mkdir -p "$DEST_CONTENT"
+                if [ "$DRY" -eq 1 ]; then
+                    echo "  would copy $SRC_CONTENT -> $DEST_CONTENT"
+                else
+                    cp -a "$SRC_CONTENT/." "$DEST_CONTENT/"
+                fi
+            fi
+        fi
         sync_prefix "$PREFIX"
         cat <<EOF
 

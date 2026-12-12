@@ -4,7 +4,11 @@ Eloy Drums is **JUCE 9**. It does **not** need the JUCE software-renderer patch
 and does **not** need the BSA d2d1/dcomp-patched Wine. It runs on system Wine
 with **DXVK 2.7.1**.
 
-It is not included in the BSA portable bundle: the Eloy installer, content
+The prefix it uses is `~/.wine-eloy`, named after this plugin because Eloy was
+the first plugin installed there. The same prefix is used for other non-BSA JUCE
+plugins (AudioLoom, Eventide, Drumforge, etc.); the name is historical.
+
+Eloy is not included in the BSA portable bundle: the Eloy installer, content
 library, and license come from Bogren Digital and are not redistributed here.
 
 ## What you need
@@ -31,6 +35,15 @@ chmod +x install-eloy-fedora.sh
 ./install-eloy-fedora.sh --msi "/path/to/Eloy Drums 1.2.1 Windows.msi"
 ```
 
+If you already have the content library on another machine/prefix, copy it in the
+same command:
+
+```bash
+./install-eloy-fedora.sh \
+  --msi "/path/to/Eloy Drums 1.2.1 Windows.msi" \
+  --content "/path/to/Bogren/Eloy Drums"
+```
+
 Without `--msi` it prepares the prefix and prints the install command.
 
 The script:
@@ -45,9 +58,10 @@ The script:
 Options:
 
 ```text
---msi PATH    run the Eloy MSI after preparing the prefix
---no-deps     skip dnf package installation
---force       run on a non-Fedora distribution
+--msi PATH      run the Eloy MSI after preparing the prefix
+--content PATH  copy an existing "Bogren/Eloy Drums" content folder
+--no-deps       skip dnf package installation
+--force         run on a non-Fedora distribution
 ```
 
 ## Manual MSI install
@@ -76,7 +90,12 @@ Two ways to get it:
 
 1. Let the Eloy installer/plugin download the content on the target machine.
 2. Copy an existing `Bogren/Eloy Drums` content folder from another install to
-   the same path.
+   the same path. The helper can do this with `--content PATH`; it accepts
+   either the `Bogren/Eloy Drums` folder or its parent.
+
+   ```bash
+   ./install-eloy-fedora.sh --content "/media/usb/Bogren/Eloy Drums"
+   ```
 
 Do not copy a license file blindly; activate Eloy on the new machine with your
 Bogren account. Licenses can be machine-bound.
