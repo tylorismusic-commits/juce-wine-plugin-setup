@@ -1,5 +1,18 @@
 # Replicate from your own Hub installer
 
+## One command (recommended)
+
+```bash
+./juce-wine-setup.sh --type bsa-hub \
+  --installer "/path/to/BlackSaltAudioHubInstaller.exe"
+```
+
+This installs the official Hub into `~/.wine-bsa`, repacks it with software
+rendering, signs it, installs the launcher/browser redirect, and registers the
+VST3 folder. It offers to install the .NET 10 SDK and Java if needed.
+
+The manual steps below are the same process if you prefer to do it yourself.
+
 This repo contains the **scripts**, not Black Salt Audio's Hub binary. Other
 people can reproduce the setup, but they must download the Hub themselves from
 their own Black Salt Audio account and they must own licenses for the plugins.

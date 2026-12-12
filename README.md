@@ -42,6 +42,7 @@ Then:
 | **Plugins take 1–2 minutes to open** | **[OPTIMIZE.md](OPTIMIZE.md)** + `--type optimize` |
 | **Kontakt 8 / Native Instruments** | **[KONTAKT.md](KONTAKT.md)** + `--type native` |
 | **Cradle Hub / GGD browser sign-in** | **[CRADLE-GGD.md](CRADLE-GGD.md)** + `--type cradle` |
+| Installing BSA Hub from the official installer | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** + `--type bsa-hub` |
 | Installing BSA plugins/Hub from scratch | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** |
 | Using a portable bundle someone built for you (Fedora 44/45) | **[FEDORA.md](FEDORA.md)** |
 | Using a portable bundle on Arch | **[ARCH.md](ARCH.md)** |

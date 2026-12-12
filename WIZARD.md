@@ -41,7 +41,7 @@ INSTALL A PLUGIN
 12) AudioLoom / Moonbase JUCE 8
 13) Eventide JUCE 8
 14) Drumforge JUCE 8
-15) Black Salt Audio Hub setup (guide only)
+15) Black Salt Audio Hub (install + patch official installer)
 
 FIX / CHECK
 16) Diagnose my existing setup
@@ -62,6 +62,7 @@ FIX / CHECK
 | `optimize` | all | — | warm-up service, yabridge groups, font slimming, REAPER cache cleanup |
 | `desktop` | all | — | writes prefix-aware iLok, UA Connect, BSA Hub and Cradle launchers; removes Wine-generated duplicates |
 | `smart` | varies | system or patched | detects D2D/iLok and asks where to install |
+| `bsa-hub` | `~/.wine-bsa` | patched d2d1/dcomp | installs the official Hub, then repacks/software-renders/signs it |
 | `bsa` | `~/.wine-bsa` | patched d2d1/dcomp | patches JUCE 8.0.x installers |
 | `audioloom` / `eventide` / `drumforge` / `juce8` | `~/.wine-eloy` | system + DXVK | patches newly installed JUCE 8 plugins |
 | `eloy` / `juce9` | `~/.wine-eloy` | system + DXVK | no renderer patch |
@@ -123,6 +124,17 @@ sh /tmp/juce-wine-setup.sh --type optimize
 sh /tmp/juce-wine-setup.sh --type desktop
 ```
 
+**BSA Hub from the official installer:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type bsa-hub \
+  --installer "/path/to/Black Salt Audio Hub Installer.exe"
+```
+
+The wizard installs the Hub into `~/.wine-bsa`, then repacks it with software
+rendering and the local Moonbase LLC signature. It offers to install the .NET 10
+SDK and Java if they are missing.
+
 **BSA Silencer / Low Control / Instinct:**
 
 ```bash
@@ -149,9 +161,9 @@ See [ELOY.md](ELOY.md) for the content path and licensing.
 ## Non-interactive options
 
 ```text
---type NAME        studio | ilok | uad | native | cradle | optimize | desktop |
-                   bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9 |
-                   smart | diagnose
+--type NAME        check | studio | ilok | uad | native | cradle | optimize |
+                   desktop | bsa | bsa-hub | audioloom | eventide | drumforge |
+                   eloy | juce8 | juce9 | smart | diagnose
 --installer PATH   .exe, .msi, or a folder containing one
 --content PATH     Eloy content folder (optional)
 --prefix PATH      override the prefix

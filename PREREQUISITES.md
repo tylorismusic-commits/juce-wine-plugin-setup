@@ -65,6 +65,17 @@ sudo apt install wine winetricks cabextract p7zip-full curl tar xz-utils \
 Use WineHQ packages if the distro Wine is older than 10. See
 [DEBIAN-UBUNTU.md](DEBIAN-UBUNTU.md).
 
+### BSA Hub repack
+
+The Hub itself ships as a .NET single-file app. Turning it into a usable Wine
+app needs:
+
+- .NET **10 SDK** (the wizard can install it to `~/.dotnet-sdk`)
+- Java runtime (for `sign-hub.sh`)
+- network access for the first `sfextract`/`jsign` download
+
+The plugins only need the finished Hub; the SDK is not a runtime dependency.
+
 ### Also needed
 
 - A working OpenGL/Vulkan driver (NVIDIA/AMD/Intel).
@@ -80,7 +91,7 @@ Keep one Wine build per prefix. Never point the patched Wine at `~/.wine`.
 | --- | --- | --- | --- |
 | `~/.wine` | system Wine 10/11 | Cradle/GGD, Soundtoys, misc plugins | `corefonts`, `vcrun2022`; `dotnet48` only if an app asks; optional DXVK |
 | `~/.wine-slate` | patched d2d1/dcomp | Slate/JST, UAD/UA Connect, Eventide, Eiosis | PACE **5.10.5**, WebView2 runtime, VC++ 2015–2022; one iLok Cloud session |
-| `~/.wine-bsa` | patched d2d1/dcomp | BSA Hub + BSA plugins only | VC++ runtime, fonts; Hub is self-contained (.NET/Avalonia) |
+| `~/.wine-bsa` | patched d2d1/dcomp | BSA Hub + BSA plugins only | VC++ runtime, fonts; repacking the Hub needs .NET 10 SDK + Java |
 | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | Eloy, AudioLoom, Drumforge, generic JUCE | `dxvk2071`, `vcrun2022`, fonts |
 | `~/.wine-ni` | ni-wine | Native Access, Kontakt 8 | managed by `ni-wine`; `vcrun2022`/PowerShell from that stack |
 

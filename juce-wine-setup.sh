@@ -139,8 +139,8 @@ Guided setup for Windows JUCE plugins under Wine. With no options it asks
 questions. Non-interactive options:
 
   --type NAME        check | studio | ilok | uad | native | cradle | optimize |
-                     desktop | bsa | audioloom | eventide | drumforge | eloy |
-                     juce8 | juce9 | smart | diagnose
+                     desktop | bsa | bsa-hub | audioloom | eventide | drumforge |
+                     eloy | juce8 | juce9 | smart | diagnose
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
   --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
@@ -166,6 +166,7 @@ Types:
   desktop    install/replace iLok, UA Connect, BSA Hub and Cradle launchers
   diagnose   print prefix, PACE, yabridge and license status
   bsa        Black Salt Audio plugin installer (patched Wine, ~/.wine-bsa)
+  bsa-hub    install + patch the official BSA Hub installer
   audioloom  AudioLoom/Moonbase JUCE 8 (system Wine, software patch)
   eventide   Eventide JUCE 8 (system Wine, software patch)
   drumforge  Drumforge JUCE 8 (system Wine, software patch)
@@ -439,6 +440,7 @@ installer_label() {
         studio|uad) echo "UA Connect" ;;
         ilok) echo "PACE License Support" ;;
         bsa) echo "Black Salt Audio plugin" ;;
+        bsa-hub) echo "Black Salt Audio Hub" ;;
         eloy) echo "Eloy Drums" ;;
         audioloom) echo "AudioLoom/Moonbase" ;;
         eventide) echo "Eventide" ;;
@@ -667,6 +669,7 @@ category_name() {
         diagnose) echo "diagnose existing setup" ;;
         slatehelp) echo "Slate / JST / iLok Cloud help" ;;
         bsa) echo "Black Salt Audio plugin" ;;
+        bsa-hub) echo "Black Salt Audio Hub (install + patch)" ;;
         audioloom) echo "AudioLoom/Moonbase JUCE 8" ;;
         eventide) echo "Eventide JUCE 8" ;;
         drumforge) echo "Drumforge JUCE 8" ;;
@@ -701,7 +704,7 @@ What do you want to do?
   12) AudioLoom / Moonbase JUCE 8
   13) Eventide JUCE 8
   14) Drumforge JUCE 8
-  15) Black Salt Audio Hub setup (guide only)
+  15) Black Salt Audio Hub (install + patch official installer)
 
   FIX / CHECK
   16) Diagnose my existing setup
@@ -725,13 +728,7 @@ EOF
         12) TYPE=audioloom ;;
         13) TYPE=eventide ;;
         14) TYPE=drumforge ;;
-        15)
-            cat <<'EOF'
-The Hub is not installed by this wizard. Use:
-  - FEDORA.md / ARCH.md for a portable bundle, or
-  - FROM-SCRATCH.md to build it from your own BSA Hub installer.
-EOF
-            exit 0 ;;
+        15) TYPE=bsa-hub ;;
         16) TYPE=diagnose ;;
         17) TYPE=optimize ;;
         18) TYPE=desktop ;;
@@ -740,7 +737,7 @@ EOF
 fi
 
 case "$TYPE" in
-    check|studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|desktop|bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
+    check|studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|desktop|bsa|bsa-hub|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
     *) die "unknown --type '$TYPE' (try --help)" ;;
 esac
 
@@ -749,11 +746,12 @@ case "$TYPE" in
     studio|ilok|uad) [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
     native)          [ -z "$PREFIX" ] && PREFIX="$HOME/.wine-ni" ;;
     cradle)          [ -z "$PREFIX" ] && PREFIX="$HOME/.wine" ;;
+    bsa-hub)         [ -z "$PREFIX" ] && PREFIX="$BSA_PREFIX" ;;
 esac
 
 needs_installer() {
     case "$TYPE" in
-        bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) return 0 ;;
+        bsa|bsa-hub|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) return 0 ;;
         uad|studio)
             [ -f "$PREFIX/drive_c/Program Files/UA Connect/UA Connect.exe" ] && return 1
             return 0 ;;
@@ -818,7 +816,7 @@ esac
 choose_target
 case "$TYPE" in
     studio|ilok|uad) PATCH=0; [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
-    check|native|cradle|diagnose|slatehelp|optimize|desktop|eloy|juce9) PATCH=0 ;;
+    check|native|cradle|diagnose|slatehelp|optimize|desktop|bsa-hub|eloy|juce9) PATCH=0 ;;
 esac
 
 say "Setup plan"
@@ -928,7 +926,7 @@ EOF
 }
 
 case "$TYPE" in
-    bsa) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
+    bsa|bsa-hub) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
     smart|eventide) echo "  prefix:    $PREFIX ($([ "$TARGET" = slate ] && echo patched || echo system) Wine)" ;;
     studio|ilok|uad) echo "  prefix:    ${PREFIX:-$SLATE_PREFIX} (patched Wine)" ;;
     native) echo "  prefix:    ${PREFIX:-$HOME/.wine-ni} (ni-wine)" ;;
@@ -950,7 +948,7 @@ preflight_safety() {
     for pfx in "$HOME/.wine" "$HOME/.wine-ni" "$HOME/.wine-eloy" "$HOME/.wine-bsa" "$HOME/.wine-slate"; do
         [ -d "$pfx" ] && echo "  existing: $pfx (left untouched unless it is the target)"
     done
-    if [ "$TYPE" = bsa ]; then
+    if [ "$TYPE" = bsa ] || [ "$TYPE" = bsa-hub ]; then
         if [ -n "${WINEPREFIX:-}" ] && [ "${WINEPREFIX%/}" != "${BSA_PREFIX%/}" ]; then
             die "WINEPREFIX=$WINEPREFIX but BSA must use $BSA_PREFIX"
         fi
@@ -1026,7 +1024,7 @@ fi
 preflight_safety
 check_base
 case "$TYPE" in
-    check|uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize|desktop) : ;;  # no winetricks step
+    check|bsa-hub|uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize|desktop) : ;;  # no winetricks step
     *) if [ "$TARGET" = slate ]; then :; else ensure_current_winetricks; fi ;;
 esac
 ensure_tools
@@ -1220,6 +1218,117 @@ Missing" needs the corresponding UA/iLok entitlement. See UAD.md.
 EOF
 }
 
+ensure_dotnet() {
+    DOTNET_BIN=""
+    if command -v dotnet >/dev/null 2>&1 && dotnet --list-sdks 2>/dev/null | grep -qE '^10\.'; then
+        DOTNET_BIN="$(command -v dotnet)"
+    elif [ -x "$HOME/.dotnet-sdk/dotnet" ] && \
+         "$HOME/.dotnet-sdk/dotnet" --list-sdks 2>/dev/null | grep -qE '^10\.'; then
+        DOTNET_BIN="$HOME/.dotnet-sdk/dotnet"
+    else
+        say "The Hub repack needs the .NET 10 SDK"
+        if [ "$DRY" -eq 1 ]; then
+            echo "  would install .NET 10 SDK into ~/.dotnet-sdk"
+            DOTNET_BIN="$HOME/.dotnet-sdk/dotnet"
+        else
+            if [ "$NO_ASK" -eq 0 ] && [ -t 0 ]; then
+                ask "Install .NET 10 SDK into ~/.dotnet-sdk now? [Y/n]:" ans
+                case "${ans:-}" in n|N|no|NO) die "A .NET 10 SDK is required for the Hub repack." ;; esac
+            fi
+            say "Waiting for the .NET SDK download and install..."
+            curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$TMP/dotnet-install.sh" ||
+                die "could not download dotnet-install.sh"
+            sh "$TMP/dotnet-install.sh" --channel 10.0 \
+                --install-dir "$HOME/.dotnet-sdk" --no-path ||
+                die "could not install the .NET 10 SDK"
+            DOTNET_BIN="$HOME/.dotnet-sdk/dotnet"
+        fi
+    fi
+    export DOTNET="$DOTNET_BIN"
+    case "$DOTNET_BIN" in
+        "$HOME/.dotnet-sdk/dotnet") export DOTNET_ROOT="$HOME/.dotnet-sdk" ;;
+    esac
+}
+
+ensure_java() {
+    command -v java >/dev/null 2>&1 && return 0
+    say "Java is needed to sign the repacked Hub"
+    if [ "$DRY" -eq 1 ]; then
+        echo "  would install a headless Java runtime"
+        return 0
+    fi
+    if [ "$NO_ASK" -eq 0 ] && [ -t 0 ]; then
+        ask "Install a headless Java runtime now? [Y/n]:" ans
+        case "${ans:-}" in n|N|no|NO) die "Java is required for sign-hub.sh." ;; esac
+    fi
+    say "Waiting for the Java package install..."
+    case "$PM" in
+        pacman) cmd sudo pacman -S --needed --noconfirm jre-openjdk-headless ;;
+        dnf)    cmd sudo dnf install -y java-17-openjdk-headless ;;
+        apt)    cmd sudo apt-get install -y default-jre-headless ;;
+        *)      die "Install Java manually, then rerun." ;;
+    esac
+}
+
+install_bsa_hub() {
+    PREFIX="$BSA_PREFIX"
+    ensure_patched_wine
+    setup_bsa_prefix
+
+    say "Installing the official Black Salt Audio Hub"
+    echo "WAITING: click through the Hub installer."
+    run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
+        "$PATCHED_WINE_ROOT/bin/winepath" "$INSTALLER"
+
+    if [ "$DRY" -eq 0 ]; then
+        HUB_SRC="$(find "$PREFIX/drive_c/users" -maxdepth 8 -type d \
+            -path '*Programs/Black Salt Audio Hub' 2>/dev/null | head -n1)"
+        [ -n "$HUB_SRC" ] || die "Hub installer finished, but 'Black Salt Audio Hub' was not found in $PREFIX"
+    fi
+
+    ensure_dotnet
+    ensure_java
+
+    say "Repacking the Hub with software rendering and signing it"
+    echo "Waiting for the .NET publish and Hub patch..."
+    CURRENT_STEP="repack BSA Hub"
+    if [ "$DRY" -eq 1 ]; then
+        echo "  would run build-hub-unpacked.sh"
+    else
+        HUB_SRC_PREFIX="$PREFIX" WINEPREFIX="$PREFIX" DOTNET="${DOTNET_BIN:-dotnet}" \
+            "$TOOLS/build-hub-unpacked.sh" || die "Hub repack failed"
+    fi
+
+    if [ "$DRY" -eq 0 ]; then
+        mkdir -p "$HOME/.local/bin"
+        cp -a "$TOOLS/run-bsa-hub.sh" "$HOME/.local/bin/run-bsa-hub.sh"
+        chmod +x "$HOME/.local/bin/run-bsa-hub.sh"
+        if [ -x "$TOOLS/install-browser-handler.sh" ]; then
+            PREFIX="$PREFIX" "$TOOLS/install-browser-handler.sh" >/dev/null 2>&1 || true
+        fi
+    fi
+    install_desktop_entries
+    sync_prefix "$PREFIX"
+
+    cat <<EOF
+
+Black Salt Audio Hub is installed in $PREFIX.
+
+Next:
+  1. Launch the Hub:
+       ~/.local/bin/run-bsa-hub.sh
+  2. WAITING: sign in through the browser.
+  3. Click Install for each BSA product you own.
+  4. Run:
+       bsa-sync
+  5. Open REAPER and rescan VST3.
+
+The official Hub was installed first; the repacked copy adds software rendering
+and the local Moonbase LLC signature so Hub installs work under Wine.
+See FROM-SCRATCH.md and HUB.md.
+EOF
+}
+
 install_native() {
     say "Native Instruments / Kontakt 8 (ni-wine)"
     case "$PM" in
@@ -1360,6 +1469,9 @@ diagnose_setup() {
 }
 
 case "$TYPE" in
+    bsa-hub)
+        install_bsa_hub
+        ;;
     bsa)
         [ -z "$PREFIX" ] && PREFIX="$BSA_PREFIX"
         setup_bsa_prefix

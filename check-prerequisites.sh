@@ -86,6 +86,9 @@ done
 for c in notify-send; do
     has_cmd "$c" && ok "$c (optional)" || warn "$c (optional; desktop notifications)"
 done
+for c in dotnet java; do
+    has_cmd "$c" && ok "$c (optional; BSA Hub repack)" || warn "$c (optional; BSA Hub repack)"
+done
 
 WV="$(wine_version)"
 if [ -n "$WV" ] && [ "$WV" -ge 10 ] 2>/dev/null; then
