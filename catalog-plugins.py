@@ -206,6 +206,33 @@ def main():
         "status": "REMOVED",
         "notes": "Removed; modules required iLok licenses that were not installed.",
     })
+    rows.append({
+        "vendor": "Other",
+        "plugin": "ABPL2x86",
+        "formats": "VST2",
+        "arch": "32-bit",
+        "prefixes": "~/.wine (removed)",
+        "status": "REMOVED",
+        "notes": "Failed load test; 32-bit legacy. Use ABPL2 (64-bit).",
+    })
+    rows.append({
+        "vendor": "Other",
+        "plugin": "LimitedZ_v2",
+        "formats": "VST2+VST3",
+        "arch": "32-bit",
+        "prefixes": "~/.wine (removed)",
+        "status": "REMOVED",
+        "notes": "Failed load test; use LimitedZ_v2_x64 (working).",
+    })
+    rows.append({
+        "vendor": "ToneBoosters",
+        "plugin": "TB_Module_v3",
+        "formats": "VST2",
+        "arch": "64-bit",
+        "prefixes": "~/.wine (removed)",
+        "status": "REMOVED",
+        "notes": "Failed load test (host crash).",
+    })
 
     rows.sort(key=lambda r: (r["vendor"].lower(), r["plugin"].lower()))
 
