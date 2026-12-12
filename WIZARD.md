@@ -93,6 +93,19 @@ Then download/copy the CasaGrande content as described in
 --dry-run          show the plan and commands only
 ```
 
+## Activation notes
+
+- Keep the plugin window open while activating. The vendor page waits for the
+  plugin to poll back.
+- The browser must open the **current** activation URL. If a page says
+  "Activating plugin.." forever, close it, click **Activate** again, and use the
+  new browser window.
+- The wizard patches newly installed JUCE 8 plugins to the software renderer.
+  This is required for stable activation UI in AudioLoom/Eventide/Drumforge
+  plugins such as Honeycomb and Zenbox.
+- If the browser does not open, check
+  `~/.local/share/juce-wine-tools/urls.log` and launch the last URL manually.
+
 ## After it finishes
 
 - **BSA:** restart the Hub so it detects and activates the product; run

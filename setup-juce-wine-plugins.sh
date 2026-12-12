@@ -362,6 +362,22 @@ url="\$1"
 log="$HOME/.local/share/juce-wine-tools/urls.log"
 mkdir -p "\$(dirname "\$log")"
 printf '%s %s\\n' "\$(date -Is)" "\$url" >> "\$log"
+# Wine can launch this with a stripped environment; restore session basics.
+: "\${XDG_RUNTIME_DIR:=/run/user/\$(id -u)}"
+export XDG_RUNTIME_DIR
+if [ -z "\${DISPLAY:-}" ]; then
+    for s in /tmp/.X11-unix/X*; do
+        [ -S "\$s" ] && export DISPLAY=":\${s##*X}" && break
+    done
+fi
+if [ -z "\${WAYLAND_DISPLAY:-}" ]; then
+    for s in "\$XDG_RUNTIME_DIR"/wayland-*; do
+        [ -S "\$s" ] && export WAYLAND_DISPLAY="\${s##*/}" && break
+    done
+fi
+if [ -z "\${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "\$XDG_RUNTIME_DIR/bus" ]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=\$XDG_RUNTIME_DIR/bus"
+fi
 app="\$(xdg-settings get default-web-browser 2>/dev/null)"
 app="\${app%.desktop}"
 if command -v notify-send >/dev/null 2>&1; then
