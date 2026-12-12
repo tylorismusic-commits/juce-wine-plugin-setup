@@ -92,6 +92,34 @@ that some plugins can freeze Ardour. Ardour 9.10 is newer; test heavy plugins
 - **Bitwig** supports VST3 and is in yabridge’s tested-host list.
 - **Carla** can load the yabridge `.so` directly or scan `~/.vst3`.
 
+## iLok / PACE plugins
+
+iLok/PACE plugins are different from normal VST3s: they use a licensing service
+that must run in the same Wine prefix/version as the plugin host.
+
+- Keep iLok plugins and **iLok License Manager** in a normal system-Wine prefix
+  such as `~/.wine-eloy` or `~/.wine`.
+- Do **not** install iLok plugins into `~/.wine-bsa`; that prefix uses the
+  patched Wine and PACE can fail to scan/authorize there.
+- Check where a plugin lives:
+  ```bash
+  readlink ~/.vst3/yabridge/PluginName.vst3/Contents/x86_64-win/PluginName.vst3
+  ```
+- If a plugin is in `~/.wine-bsa`, reinstall it into `~/.wine-eloy` (or `~/.wine`)
+  and run the iLok License Manager in that same prefix.
+- If iLok plugins are already in a normal prefix but fail only when
+  `WINELOADER` is set, use a **separate DAW launch** for BSA sessions:
+  ```bash
+  # normal Ardour for iLok/system-Wine plugins
+  ardour9
+
+  # BSA sessions (or the generated ~/.local/bin/ardour wrapper)
+  WINELOADER="$HOME/.local/bin/wine-prefix-router" ardour9
+  ```
+  The router should normally fall back to system Wine for non-BSA prefixes; if
+  PACE still rejects it, removing the global `WINELOADER` and scoping it to the
+  BSA launch is the reliable workaround.
+
 ## Hub/installers
 
 The BSA Hub and vendor installers do not depend on a DAW wrapper. The Hub uses
