@@ -645,7 +645,7 @@ esac
 choose_target
 case "$TYPE" in
     studio|ilok|uad) PATCH=0; [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
-    native|cradle|diagnose|slatehelp) PATCH=0 ;;
+    native|cradle|diagnose|slatehelp|eloy|juce9) PATCH=0 ;;
 esac
 
 say "Setup plan"
