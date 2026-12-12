@@ -36,6 +36,7 @@ It also contains the tested fixes for:
 | iLok/PACE plugin hangs (Slate, JST, Soundtoys) | **[PACE-ILOK.md](PACE-ILOK.md)** |
 | Install/update **Slate Digital** or **Kilohearts** | **[SLATE.md](SLATE.md)** + `./slate-versions.sh` |
 | Install **ML Sound Lab** (MLDrums, Amped Roots, Omni, Wavebreaker) | **[ML-SOUND-LAB.md](ML-SOUND-LAB.md)** |
+| Install **UAD / UA Connect** plugins | **[UAD.md](UAD.md)** + `--type uad` |
 | Installer/deletes fail with "Operation not permitted" | `lsattr -d ...` (see PACE-ILOK.md) |
 | See what a working setup looks like | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** |
 
@@ -94,6 +95,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[PACE-ILOK.md](PACE-ILOK.md)** | PACE 5.10.5, license DB repair, and why unlicensed plugins hang |
 | **[SLATE.md](SLATE.md)** | Complete Access direct installers, current Slate/Kilohearts builds |
 | **[ML-SOUND-LAB.md](ML-SOUND-LAB.md)** | Which ML Sound Lab plugins use `.wine` vs `.wine-slate` |
+| **[UAD.md](UAD.md)** | UA Connect/PACE setup and the component capture/extract fix |
 | **[TRAY.md](TRAY.md)** | XEmbed → StatusNotifierItem bridge for Wine tray icons |
 | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** | Screenshot gallery with captions |
 
@@ -114,6 +116,8 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `check-ilok.sh` | Diagnoses iLok/PACE plugins that hang before their window opens |
 | `slate-versions.sh` | Lists current Slate/Kilohearts builds and direct-download links |
 | `slate-cpu-render.sh` | Forces Slate plugins with the setting to CPU rendering (fixes Infinity EQ 2) |
+| `uad-capture.sh` | Captures UA Connect component `.tgz` downloads before Wine extraction fails |
+| `uad-install-captured.sh` | Extracts captured UAD VST3/component bundles into the prefix |
 | `catalog-plugins.py` | Builds `~/PLUGIN-CATALOG.md` + CSV from `yabridgectl status` |
 | `test-plugins.py` | Headless carla load test for cataloged plugins (Xvfb) |
 | `bsa-auto-install.sh` | Watches Hub downloads and patches failing JUCE installers |
@@ -211,6 +215,7 @@ command output and the `wine version` line when asking for help.
 ├── PACE-ILOK.md              ← iLok/PACE repair and license checks
 ├── SLATE.md                  ← Slate Digital / Kilohearts installers
 ├── ML-SOUND-LAB.md           ← ML Sound Lab prefix/renderer table
+├── UAD.md                    ← UA Connect/PACE and component workaround
 ├── TRAY.md                   ← tray bridge
 ├── docs/
 │   ├── SCREENSHOTS.md
@@ -226,6 +231,8 @@ command output and the `wine version` line when asking for help.
 ├── run-bsa-hub.sh
 ├── check-ilok.sh
 ├── slate-versions.sh
+├── uad-capture.sh
+├── uad-install-captured.sh
 ├── slate-cpu-render.sh
 ├── catalog-plugins.py
 ├── test-plugins.py

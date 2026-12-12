@@ -1,0 +1,38 @@
+#!/bin/sh
+# Install .tgz files captured by uad-capture.sh into the Wine prefix.
+# Extracts VST3 bundles and algo.bundle/gui.bundle into the paths UA Connect
+# expects. UA Connect's own extractor is missing under Wine.
+set -eu
+SRC="${1:-/tmp/ua-capture}"
+W="${WINEPREFIX:-$HOME/.wine}/drive_c"
+VST3="$W/Program Files/Common Files/VST3"
+PLUGROOT="$W/Program Files/Common Files/Universal Audio/Plug-Ins"
+[ -d "$SRC" ] || { echo "No capture dir: $SRC" >&2; exit 1; }
+mkdir -p "$VST3" "$PLUGROOT"
+find "$SRC" -name '*.tgz' 2>/dev/null | while IFS= read -r f; do
+    plugin=$(printf '%s\n' "$f" | sed -n 's#.*/\(uaudio_[^/]*\)/components/.*#\1#p')
+    [ -n "$plugin" ] || continue
+    T=$(mktemp -d)
+    tar -xzf "$f" -C "$T" 2>/dev/null || { rm -rf "$T"; continue; }
+    for top in "$T"/*; do
+        [ -e "$top" ] || continue
+        name=$(basename "$top")
+        case "$name" in
+            *.vst3)
+                target="$VST3/$name"
+                if [ -e "$target" ] && [ ! -e "$target.pre-ua-connect" ]; then
+                    mv "$target" "$target.pre-ua-connect"
+                fi
+                cp -a "$top" "$target"
+                echo "VST3:       $name"
+                ;;
+            algo.bundle|gui.bundle)
+                dest="$PLUGROOT/$plugin.lunacomponent"
+                mkdir -p "$dest"
+                cp -a "$top" "$dest/"
+                echo "component:  $name -> $plugin"
+                ;;
+        esac
+    done
+    rm -rf "$T"
+done

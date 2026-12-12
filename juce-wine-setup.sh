@@ -20,6 +20,7 @@ PATCHED_WINE_ROOT="${PATCHED_WINE_ROOT:-$HOME/.local/share/wine-d2d1-dcomp}"
 TYPE=""
 INSTALLER=""
 CONTENT=""
+LICENSE_INSTALLER=""
 PREFIX=""
 DRY=0
 NO_DEPS=0
@@ -46,10 +47,11 @@ Usage: juce-wine-setup.sh [options]
 Guided setup for Windows JUCE plugins under Wine. With no options it asks
 questions. Non-interactive options:
 
-  --type NAME        bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9 | smart
+  --type NAME        bsa | audioloom | eventide | drumforge | eloy | juce8 | juce9 | smart | uad
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
   --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
+  --license-installer PATH  UAD: PACE License Support installer (if not installed)
   --target NAME      smart only: system | d2d | cloud | slate
   --no-ask           smart only: use detection, do not prompt
   --no-patch         do not apply the JUCE software-renderer patch
@@ -66,6 +68,7 @@ Types:
   juce8      other JUCE 8 (system Wine, software patch)
   juce9      other newer JUCE (system Wine, no patch)
   smart      detect/ask D2D + iLok Cloud, then pick ~/.wine or ~/.wine-slate
+  uad        UA Connect + PACE setup in ~/.wine, with component capture helpers
 
 Docs: README.md, WINE-D2D.md, BSA-INSTALLERS.md, ELOY.md.
 EOF
@@ -77,6 +80,7 @@ while [ $# -gt 0 ]; do
         --installer) INSTALLER="${2:?--installer needs a path}"; shift ;;
         --content) CONTENT="${2:?--content needs a path}"; shift ;;
         --prefix) PREFIX="${2:?--prefix needs a path}"; shift ;;
+        --license-installer) LICENSE_INSTALLER="${2:?--license-installer needs a path}"; shift ;;
         --target) TARGET="${2:?--target needs a value}"; shift ;;
         --smart|--auto) TYPE=smart ;;
         --no-ask) NO_ASK=1 ;;
@@ -492,6 +496,7 @@ category_name() {
         juce8) echo "other JUCE 8" ;;
         juce9) echo "other newer JUCE" ;;
         smart) echo "smart install (D2D / iLok-aware)" ;;
+        uad) echo "UAD / UA Connect + PACE" ;;
         *) echo "" ;;
     esac
 }
@@ -509,6 +514,7 @@ What are you installing?
   7) Another newer JUCE plugin
   8) Black Salt Audio Hub setup (guide only)
   9) Smart install (D2D / iLok-aware prefix choice)
+ 10) UAD / UA Connect + PACE install path
 EOF
     ask "Choice [1-8]:" choice
     case "$choice" in
@@ -520,6 +526,7 @@ EOF
         6) TYPE=juce8 ;;
         7) TYPE=juce9 ;;
         9) TYPE=smart ;;
+        10) TYPE=uad ;;
         8)
             cat <<'EOF'
 The Hub is not installed by this wizard. Use:
@@ -532,7 +539,7 @@ EOF
 fi
 
 case "$TYPE" in
-    bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
+    bsa|audioloom|eventide|drumforge|eloy|juce8|juce9|smart|uad) ;;
     *) die "unknown --type '$TYPE' (try --help)" ;;
 esac
 
@@ -554,6 +561,7 @@ fi
 [ -f "$INSTALLER" ] || die "installer not found: $INSTALLER"
 
 choose_target
+[ "$TYPE" = uad ] && PATCH=0
 
 say "Setup plan"
 echo "  category:  $(category_name "$TYPE")"
@@ -561,6 +569,7 @@ echo "  installer: $INSTALLER"
 case "$TYPE" in
     bsa) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
     smart|eventide) echo "  prefix:    $PREFIX ($([ "$TARGET" = slate ] && echo patched || echo system) Wine)" ;;
+    uad) echo "  prefix:    ${PREFIX:-$HOME/.wine} (system Wine)" ;;
     *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
 esac
 echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
@@ -672,6 +681,46 @@ the product, then run:
   bsa-sync
 
 If the installer failed with -1073741819, see BSA-INSTALLERS.md.
+EOF
+        ;;
+    uad)
+        [ -z "$PREFIX" ] && PREFIX="$HOME/.wine"
+        setup_eloy_prefix
+        if [ -n "$LICENSE_INSTALLER" ]; then
+            run_installer "$PREFIX" wine winepath "$LICENSE_INSTALLER"
+        elif [ ! -f "$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ]; then
+            echo "WARNING: PACE License Support is not installed in $PREFIX." >&2
+            echo "Install it with --license-installer or from iLok.com." >&2
+        fi
+        run_installer "$PREFIX" wine winepath "$INSTALLER"
+        cmd env WINEPREFIX="$PREFIX" wine sc start PaceLicenseDServices >/dev/null 2>&1 || true
+        if [ "$DRY" -eq 0 ]; then
+            mkdir -p "$HOME/.local/bin"
+            for helper in uad-capture.sh uad-install-captured.sh; do
+                if [ -x "$TOOLS/$helper" ]; then
+                    cp "$TOOLS/$helper" "$HOME/.local/bin/$helper"
+                    chmod +x "$HOME/.local/bin/$helper"
+                fi
+            done
+        else
+            echo "  would install uad-capture.sh and uad-install-captured.sh to ~/.local/bin"
+        fi
+        cat <<EOF
+
+UAD setup complete in $PREFIX.
+
+Next:
+  1. Launch UA Connect and sign in:
+       WINEPREFIX="$PREFIX" wine "C:\\Program Files\\UA Connect\\UA Connect.exe"
+  2. Wait until PACE and UA Connect are both running.
+  3. In a second terminal, run:
+       uad-capture.sh
+  4. In UA Connect click Download / Download All for the plugin.
+  5. Stop the capture (Ctrl+C), then run:
+       uad-install-captured.sh
+  6. Rescan VST3 in the DAW.
+
+See UAD.md. Only install plugins shown as licensed/activatable in UA Connect.
 EOF
         ;;
     smart|eventide)

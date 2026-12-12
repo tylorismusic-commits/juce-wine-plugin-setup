@@ -92,6 +92,8 @@ def infer_vendor(path, name):
 def status_for(vendor, name):
     v = vendor.lower()
     n = name.lower()
+    if n in ("uaudio_pultec_eqp-1a", "uaudio_pultec_hlf-3c", "uaudio_pultec_meq-5"):
+        return "WORKS (verified)", "UA Connect components extracted manually; PACE reports FullActive."
     if v.startswith("universal audio") or n.startswith("uaudio_"):
         return "BROKEN — opens, license verification fails", "GUI opens; UAD license never verifies (UA Connect worked, migrated licenses still fail). Unusable."
     if v == "eventide":
