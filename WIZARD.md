@@ -48,6 +48,9 @@ It also:
 
 - installs missing distro packages if needed (Arch/Fedora/Debian package names)
 - installs a current winetricks if the distro version lacks `dxvk2071`
+- refuses to run the patched Wine against `~/.wine`; BSA stays in `~/.wine-bsa`
+- leaves existing prefixes (`~/.wine`, `~/.wine-ni`, `~/.wine-eloy`) untouched
+- warns about iLok/PACE prefixes and points at `check-ilok.sh`
 - warns when system Wine is older than 10 (common on Ubuntu/Debian)
 - installs prebuilt yabridge if `yabridgectl` is missing
 - creates the prefix if needed

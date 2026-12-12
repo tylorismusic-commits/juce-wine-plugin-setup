@@ -59,3 +59,14 @@ You should see a `wine-tray-…` item.
   no way to know the app name in that case.
 - The bridge uses a managed utility window, so it does not steal keyboard focus
   (unlike `xembedsniproxy` on wlroots compositors).
+
+
+## Pinned idea: native Noctalia widget
+
+Wine's tray window is still a floating X11 window, so an app like UA Connect can
+land in the middle of a workspace until a bridge docks it. A future improvement
+is a native Noctalia/QuickShell widget that owns the SNI item directly (or a
+small helper that exposes one SNI item per Wine tray icon), so icons can be
+pinned in the bar or placed in a gap instead of living in a floating window.
+
+Not implemented yet; documented here so it is not lost.

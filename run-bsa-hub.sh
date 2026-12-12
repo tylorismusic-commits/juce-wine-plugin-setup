@@ -3,8 +3,9 @@
 set -eu
 
 PREFIX="${BSA_PREFIX:-$HOME/.wine-bsa}"
-WUSER="$(find "$PREFIX/drive_c/users" -maxdepth 1 -mindepth 1 -type d \
-    -printf '%f\n' 2>/dev/null | grep -vx Public | head -n1)"
+WUSER="$USER"
+[ -d "$PREFIX/drive_c/users/$WUSER" ] || WUSER="$(find "$PREFIX/drive_c/users" -maxdepth 1 -mindepth 1 -type d \
+    -printf '%f\n' 2>/dev/null | grep -vxE 'Public|Default|All Users' | head -n1)"
 HUB="$PREFIX/drive_c/users/${WUSER:-$USER}/AppData/Local/Programs/Black Salt Audio Hub (Wine)/BlackSaltAudioHub.exe"
 if [ ! -x "$HUB" ]; then
     HUB="$(find "$PREFIX/drive_c/users" -maxdepth 8 -type f \

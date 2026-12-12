@@ -33,6 +33,8 @@ It also contains the tested fixes for:
 | Setting up Eloy Drums | **[ELOY.md](ELOY.md)** |
 | Wine tray icon floats instead of using the bar | **[TRAY.md](TRAY.md)** |
 | Use **Ardour, Mixbus, Bitwig, Carla, or Waveform** | **[HOSTS.md](HOSTS.md)** |
+| iLok/PACE plugin hangs (Slate, JST, Soundtoys) | **[PACE-ILOK.md](PACE-ILOK.md)** |
+| Installer/deletes fail with "Operation not permitted" | `lsattr -d ...` (see PACE-ILOK.md) |
 | See what a working setup looks like | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** |
 
 ## Screenshots
@@ -85,6 +87,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[INSTALLERS.md](INSTALLERS.md)** | Running ordinary Windows plugin installers |
 | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | Plain-English explanation of DXVK, D2D, focus and the software patch |
 | **[HOSTS.md](HOSTS.md)** | Using the plugins in Ardour/Bitwig/Carla/Mixbus and the required environment |
+| **[PACE-ILOK.md](PACE-ILOK.md)** | PACE 5.10.5, license DB repair, and why unlicensed plugins hang |
 | **[TRAY.md](TRAY.md)** | XEmbed → StatusNotifierItem bridge for Wine tray icons |
 | **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** | Screenshot gallery with captions |
 
@@ -195,6 +198,7 @@ command output and the `wine version` line when asking for help.
 ├── INSTALLERS.md             ← ordinary Windows installers
 ├── HOW-IT-WORKS.md           ← technical explanation
 ├── HOSTS.md                  ← Ardour/Bitwig/Carla/Mixbus
+├── PACE-ILOK.md              ← iLok/PACE repair and license checks
 ├── TRAY.md                   ← tray bridge
 ├── docs/
 │   ├── SCREENSHOTS.md

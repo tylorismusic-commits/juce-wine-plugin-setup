@@ -93,7 +93,8 @@ that some plugins can freeze Ardour. Ardour 9.10 is newer; test heavy plugins
 
 ## iLok / PACE plugins
 
-iLok/PACE plugins are different from normal VST3s: at load time they call a
+See **[PACE-ILOK.md](PACE-ILOK.md)** for the full repair procedure and the
+license check. The short version: iLok plugins are different from normal VST3s: at load time they call a
 licensing service (`LDSvc.exe`) that must run in the **same prefix and the same
 Wine build** as the plugin host. When that service is missing, duplicated, or
 started by the wrong Wine build, the plugin hangs before its window ever appears.

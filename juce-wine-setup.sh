@@ -439,6 +439,68 @@ if [ "$DRY" -eq 1 ]; then
     echo "  (dry run; no changes)"
 fi
 
+# ------------------------------------------------------------- prefix safety
+# The wizard may create or update its target prefix. It must never run the
+# patched Wine against ~/.wine or any existing vendor prefix.
+preflight_safety() {
+    say "Prefix safety"
+    for pfx in "$HOME/.wine" "$HOME/.wine-ni" "$HOME/.wine-eloy" "$HOME/.wine-bsa"; do
+        [ -d "$pfx" ] && echo "  existing: $pfx (left untouched unless it is the target)"
+    done
+    if [ "$TYPE" = bsa ]; then
+        if [ -n "${WINEPREFIX:-}" ] && [ "${WINEPREFIX%/}" != "${BSA_PREFIX%/}" ]; then
+            die "WINEPREFIX=$WINEPREFIX but BSA must use $BSA_PREFIX"
+        fi
+        target="$BSA_PREFIX"
+        echo "  target:   $target (patched Wine only)"
+    else
+        target="${PREFIX:-$ELOY_PREFIX}"
+        case "${target%/}" in
+            "$HOME/.wine-bsa") die "non-BSA plugins must not be installed into .wine-bsa" ;;
+        esac
+        echo "  target:   $target (system Wine)"
+        if [ -f "$target/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe" ]; then
+            echo "  note:     iLok/PACE detected. Run ./check-ilok.sh after install;"
+            echo "            an unlicensed PACE plugin hangs at load by design."
+        fi
+    fi
+    if command -v lsattr >/dev/null 2>&1; then
+        wuser="$target/drive_c/users/$USER"
+        [ -d "$wuser" ] || wuser="$(find "$target/drive_c/users" -maxdepth 1 -mindepth 1 -type d \
+            ! -name Public ! -name Default ! -name 'All Users' 2>/dev/null | head -n1)"
+        for d in "$wuser/AppData/Local" "$target/drive_c/ProgramData"; do
+            [ -d "$d" ] || continue
+            a="$(lsattr -d "$d" 2>/dev/null | awk '{print $1}')"
+            case "$a" in
+                *[ai]*)
+                    msg="filesystem attribute '$a' on $d blocks installs and renames.
+       Fix it, then rerun: sudo chattr -a \"$d\"  (use -i for immutable)"
+                    if [ "$DRY" -eq 1 ]; then
+                        echo "WARNING: $msg" >&2
+                    else
+                        die "$msg"
+                    fi
+                    ;;
+            esac
+        done
+    fi
+    if command -v pgrep >/dev/null 2>&1; then
+        for pid in $(pgrep -f 'services\.exe' 2>/dev/null); do
+            [ "$pid" = "$$" ] && continue
+            exe="$(readlink "/proc/$pid/exe" 2>/dev/null)"
+            case "$exe" in
+                "$HOME/.local/share/wine-d2d1-dcomp"/*)
+                    pre="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^WINEPREFIX=//p')"
+                    if [ "${pre:-}" != "$BSA_PREFIX" ]; then
+                        echo "WARNING: patched Wine started services.exe outside .wine-bsa" >&2
+                        echo "         pid $pid prefix ${pre:-<default ~/.wine>}; run ./check-ilok.sh" >&2
+                    fi
+                    ;;
+            esac
+        done
+    fi
+}
+
 # -------------------------------------------------------------------- checks
 if [ "$TYPE" != bsa ] && command -v wine >/dev/null 2>&1; then
     wv="$(wine --version 2>/dev/null | sed -E 's/.*wine-([0-9]+).*/\1/' || echo 0)"
@@ -449,6 +511,7 @@ if [ "$TYPE" != bsa ] && command -v wine >/dev/null 2>&1; then
         echo "See DEBIAN-UBUNTU.md for WineHQ instructions." >&2
     fi
 fi
+preflight_safety
 check_base
 ensure_current_winetricks
 ensure_tools

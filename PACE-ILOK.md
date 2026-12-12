@@ -1,0 +1,211 @@
+# iLok / PACE plugins (Slate, JST, Soundtoys…)
+
+iLok plugins do not use the BSA patched Wine. They live in a normal
+system-Wine prefix (`~/.wine`, `~/.wine-eloy`, or a dedicated `~/.wine-ilok`).
+The two failures people hit are **not** yabridge and **not** the router:
+
+1. the PACE licensing daemon hangs, or
+2. the plugin has **no license** in the iLok account, so PACE opens a dialog
+   that never finishes under Wine.
+
+## First check the filesystem attributes
+
+A Wine prefix on Linux can be made **append-only** by a backup/protection tool.
+That still lets apps create files, but it blocks deletes and renames. PACE has
+to rename its database and preference files, so it hangs. Installers also fail
+to clean up, which looks like a broken install.
+
+Check the prefix:
+
+```bash
+lsattr -d "$HOME/.wine/drive_c/users/$USER/AppData/Local"
+```
+
+A normal line ends in `e`. If you see `a` or `i` in the first column:
+
+```text
+-----a--------e------- .../AppData/Local
+```
+
+clear it (needs root):
+
+```bash
+sudo chattr -a "$HOME/.wine/drive_c/users/$USER/AppData/Local"
+```
+
+An **immutable** (`i`) attribute needs `sudo chattr -i` instead. Then remove
+the leftover empty `Apple*` folders and repair PACE. This was the difference
+between the healthy `~/.wine-ni` prefix and the broken `~/.wine` prefix.
+
+Both look identical in the yabridge log:
+
+```text
+Preparing to load VST3 plugin at '...'
+```
+
+and then nothing. The plugin window never appears.
+
+## First: check what you actually own
+
+Run this in the prefix that contains the plugin:
+
+```bash
+WINEPREFIX="$HOME/.wine" wine \
+  "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe" auths
+```
+
+Look for the product name. If it is not in the list, the plugin is not
+activated for this machine/iLok account and **cannot** load. Activate it in
+iLok License Manager, or attach the iLok that holds it. A missing license is
+not a Wine bug.
+
+`iloktool list` shows attached iLok dongles. `No attached iLoks found` is
+normal if you use machine activations.
+
+## Known-good stack
+
+- PACE **License Support 5.10.5** (`LicenseSupportInstallerWin64_v5.10.5`)
+- system Wine
+- iLok License Manager opened once after the install
+
+PACE 5.10.1 hangs under Wine 11.23. 5.10.5 starts and serves licenses.
+
+## Install 5.10.5 reproducibly
+
+Use the vendor `License Support Win64.exe` (the **setup.exe**, not the MSI).
+The MSI refuses to run directly (`STANDARD_USE_SETUPEXE`).
+
+If the setup says **Install Failed** early, it is the bundled Bonjour
+prerequisite, not PACE. An equal/newer Bonjour is already installed and the
+bootstrapper treats that as an error. Remove Bonjour first, using its cached
+MSI:
+
+```bash
+BMSI="$HOME/.wine/drive_c/ProgramData/Apple/Installer Cache/Bonjour 3.1.0.1/Bonjour64.msi"
+WINEPREFIX="$HOME/.wine" wine msiexec /x "$BMSI" /qn
+```
+
+Then run the installer and click through the wizard:
+
+```bash
+WINEPREFIX="$HOME/.wine" wine "/path/to/License Support Win64.exe"
+```
+
+Do **not** delete `C:\Program Files\Bonjour` after this. PACE wants it.
+
+### Direct MSI is not an option
+
+`msiexec /i "PACE License Support Win64.msi"` fails with:
+
+```text
+This installation cannot be run by directly launching the MSI package.
+You must run setup.exe.
+```
+
+## Repair the license database
+
+On first launch after an install, iLok License Manager shows
+**Operation in progress** and rebuilds the local machine bindings. If
+`iloktool auths` says:
+
+```text
+eInvalidDatabaseMachineBindings: A location database needs updating.
+Launch the ILok License Manager app, which will automatically fix your database.
+```
+
+open iLok License Manager in the same prefix and let that operation finish.
+Then confirm:
+
+```bash
+WINEPREFIX="$HOME/.wine" wine \
+  "C:\\Program Files (x86)\\iLok License Manager\\iloktool.exe" auths
+```
+
+You should see your AuthChains.
+
+## Verify with a licensed plugin before blaming Wine
+
+If a licensed plugin loads but another does not, compare the license list.
+Soundtoys EffectRack is a good smoke test. Unlicensed Slate/JST products will
+hang at load even when PACE itself is healthy.
+
+## Known Wine limitation
+
+PACE's machine bindings are not fully stable across Wine prefix restarts.
+The daemon can log:
+
+```text
+Machine bindings strong/weak match was NOT found for v3 algorithm.
+Strong matches: 0; Weak matches: 3
+```
+
+and then wait instead of failing cleanly. Workaround:
+
+- keep iLok License Manager running, or
+- open it once after logging in / after restarting the prefix so it repairs the
+  bindings before loading the plugin.
+
+This is a PACE/Wine limitation, not something yabridge or the router can fix.
+
+### Bonjour / iLok Cloud
+
+Wine stubs the Winsock namespace registration Bonjour needs, so iLok Cloud and
+floating-license discovery are unreliable. Local machine licenses still work.
+If the PACE log says:
+
+```text
+The floating license client preferences indicate that Bonjour discovery should
+be used, but Bonjour is either disabled or not installed.
+```
+
+keep Bonjour installed, but do not rely on iLok Cloud under Wine.
+
+## The router must never touch `~/.wine`
+
+`wine-prefix-router` routes only `~/.wine-bsa` to the patched Wine. Earlier it
+could route a BSA plugin path while `WINEPREFIX` was unset, which made the
+patched Wine fall back to `~/.wine` and start a second `services.exe` plus a
+second PACE service. That is what caused the confusing iLok hangs in `~/.wine`.
+
+The router now forces:
+
+```sh
+WINEPREFIX="$HOME/.wine-bsa"
+```
+
+whenever it uses the patched Wine. Do not remove that guard.
+
+Clean up an already-contaminated prefix with:
+
+```bash
+# close the DAW first
+WINEPREFIX="$HOME/.wine" wineserver -k
+WINEPREFIX="$HOME/.wine" wineboot -u
+```
+
+`./check-ilok.sh` reports stray patched-Wine services and duplicate PACE
+daemons.
+
+## Prefix layout guidance (`.wine-ni` model)
+
+Keep one prefix per vendor line, and only one Wine build per prefix:
+
+| Prefix | Wine | Contents |
+| --- | --- | --- |
+| `~/.wine` | system | misc / iLok |
+| `~/.wine-ni` | system | Native Instruments |
+| `~/.wine-eloy` | system | Eloy / AudioLoom / Eventide / non-BSA |
+| `~/.wine-bsa` | patched | BSA Hub + BSA plugins only |
+
+`~/.wine-ni` stays healthy because it is isolated and never sees the patched
+Wine. The BSA prefix must stay equally isolated. The wizard may create/update
+`~/.wine-bsa`; it must not modify `~/.wine`, `~/.wine-ni`, or `~/.wine-eloy`.
+
+If you prefer to keep iLok separate, create `~/.wine-ilok` with system Wine and
+put the iLok plugins + License Manager there. Add its VST3 directory to
+yabridgectl:
+
+```bash
+yabridgectl add "$HOME/.wine-ilok/drive_c/Program Files/Common Files/VST3"
+yabridgectl sync
+```
