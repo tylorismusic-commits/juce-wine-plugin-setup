@@ -20,7 +20,9 @@ It also contains the tested fixes for:
 ## New here?
 
 Start with **[START-HERE.md](START-HERE.md)**. It gives the short beginner path,
-the three commands to run, and links to the one page you need next.
+the commands to run, and links to the one page you need next. Each wizard path
+does its own prefix, installer, yabridge and launcher setup; only vendor
+sign-ins are manual and clearly marked **WAITING**.
 
 Then:
 

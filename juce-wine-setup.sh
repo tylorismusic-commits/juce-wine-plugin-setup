@@ -277,16 +277,29 @@ ensure_current_winetricks() {
 }
 
 # ------------------------------------------------------------------- helpers
+helper_complete() {
+    d="$1"
+    [ -f "$d/patch-juce-software.py" ] || return 1
+    [ -f "$d/check-prerequisites.sh" ] || return 1
+    [ -f "$d/install-desktop-entries.sh" ] || return 1
+    [ -f "$d/install-waves.sh" ] || return 1
+    [ -f "$d/build-hub-unpacked.sh" ] || return 1
+    return 0
+}
+
 ensure_tools() {
     SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo /tmp)"
-    if [ -f "$SCRIPT_DIR/patch-juce-software.py" ]; then
+    if helper_complete "$SCRIPT_DIR"; then
         TOOLS="$SCRIPT_DIR"
+        chmod +x "$TOOLS"/*.sh "$TOOLS"/*.py 2>/dev/null || true
         return
     fi
-    if [ -f "$TOOLS/patch-juce-software.py" ]; then
+    if helper_complete "$TOOLS"; then
+        chmod +x "$TOOLS"/*.sh "$TOOLS"/*.py 2>/dev/null || true
         return
     fi
-    say "Downloading helper scripts"
+    say "Downloading/updating helper scripts"
+    echo "The helper cache is incomplete; fetching the current scripts."
     mkdir -p "$TOOLS"
     if [ "$DRY" -eq 1 ]; then
         echo "  would download $REPO/archive/refs/heads/main.tar.gz into $TOOLS"
@@ -296,7 +309,15 @@ ensure_tools() {
         die "could not download helpers from $REPO"
     tar -xzf "$TMP/repo.tar.gz" -C "$TOOLS" --strip-components=1 ||
         die "could not extract helpers"
-    [ -f "$TOOLS/patch-juce-software.py" ] || die "helper download incomplete"
+    if [ ! -f "$TOOLS/check-prerequisites.sh" ]; then
+        # Fallback if an old archive was cached or extraction was partial.
+        curl -fsSL -o "$TOOLS/check-prerequisites.sh" \
+            "$REPO/raw/main/check-prerequisites.sh" ||
+            die "could not fetch check-prerequisites.sh"
+    fi
+    chmod +x "$TOOLS"/*.sh "$TOOLS"/*.py 2>/dev/null || true
+    helper_complete "$TOOLS" || \
+        die "helper download incomplete in $TOOLS; remove that folder and rerun"
 }
 
 ensure_yabridge() {
@@ -862,19 +883,28 @@ install_desktop_entries() {
 }
 
 check_setup() {
-    if [ ! -x "$TOOLS/check-prerequisites.sh" ]; then
-        die "check-prerequisites.sh not found in $TOOLS"
+    CHECK="$TOOLS/check-prerequisites.sh"
+    if [ ! -f "$CHECK" ]; then
+        if [ "$DRY" -eq 1 ]; then
+            echo "  helper cache is incomplete; a real run will download check-prerequisites.sh"
+            return 0
+        fi
+        ensure_tools
     fi
+    if [ ! -f "$CHECK" ]; then
+        die "check-prerequisites.sh is missing from $TOOLS. Remove that folder and rerun."
+    fi
+    chmod +x "$CHECK" 2>/dev/null || true
     if [ "$DRY" -eq 1 ]; then
-        "$TOOLS/check-prerequisites.sh" --dry-run
+        sh "$CHECK" --dry-run
     elif [ "$FIX_DEPS" -eq 1 ] || [ "$NO_ASK" -eq 0 ]; then
         if [ "$NO_ASK" -eq 1 ]; then
-            "$TOOLS/check-prerequisites.sh" --fix --yes
+            sh "$CHECK" --fix --yes
         else
-            "$TOOLS/check-prerequisites.sh" --fix
+            sh "$CHECK" --fix
         fi
     else
-        "$TOOLS/check-prerequisites.sh"
+        sh "$CHECK"
     fi
 }
 
@@ -1158,6 +1188,11 @@ install_uad() {
     setup_daw_compat
 
     ILOKTOOL="$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe"
+    if [ ! -f "$ILOKTOOL" ] && [ -n "$LICENSE_INSTALLER" ]; then
+        say "Installing PACE first"
+        run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
+            "$PATCHED_WINE_ROOT/bin/winepath" "$LICENSE_INSTALLER"
+    fi
     if [ ! -f "$ILOKTOOL" ]; then
         echo "WARNING: PACE is not installed in $PREFIX." >&2
         echo "Install it first (recommended): $0 --type ilok" >&2
@@ -1498,6 +1533,19 @@ case "$TYPE" in
         ;;
     bsa)
         [ -z "$PREFIX" ] && PREFIX="$BSA_PREFIX"
+        HUB_EXE="$(find "$BSA_PREFIX/drive_c/users" -maxdepth 8 -type f \
+            -path '*Black Salt Audio Hub (Wine)/BlackSaltAudioHub.exe' 2>/dev/null | head -n1)"
+        if [ -z "$HUB_EXE" ]; then
+            HUB_INSTALLER=""
+            if [ "$NO_ASK" -eq 0 ]; then
+                ask "BSA Hub is not installed. Provide the Hub installer path (blank to cancel):" HUB_INSTALLER
+            fi
+            [ -n "$HUB_INSTALLER" ] || die "BSA Hub is required. Run: $0 --type bsa-hub --installer /path/to/HubInstaller.exe"
+            SAVE_INSTALLER="$INSTALLER"
+            INSTALLER="$HUB_INSTALLER"
+            install_bsa_hub
+            INSTALLER="$SAVE_INSTALLER"
+        fi
         setup_bsa_prefix
         patch_bsa_installer "$INSTALLER"
         run_installer "$PREFIX" "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" \
@@ -1560,6 +1608,8 @@ EOF
             ensure_router
             ensure_reaper_wrapper
             setup_daw_compat
+            install_wine_warmup
+            install_desktop_entries
         else
             setup_eloy_prefix
             MARK="$TMP/install.marker"

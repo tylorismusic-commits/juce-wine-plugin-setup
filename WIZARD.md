@@ -19,7 +19,9 @@ sh /tmp/juce-wine-setup.sh
 ```
 
 The script needs a terminal for its questions. It downloads its helper scripts
-on first use if you did not clone the repo.
+on first use if you did not clone the repo. Each path handles its own prefix,
+installer, yabridge registration, desktop launchers and warm-up where relevant.
+Only vendor account sign-ins are manual; those steps say **WAITING**.
 
 ## Main menu
 
@@ -58,7 +60,7 @@ FIX / CHECK
 | `check` | all | — | host tools + every prefix; can install missing packages |
 | `studio` | `~/.wine-slate` | patched d2d1/dcomp | iLok/PACE, then UA Connect + UAD watcher |
 | `ilok` | `~/.wine-slate` | patched d2d1/dcomp | installs the current PACE License Support, starts PACE, checks licenses, opens ILM |
-| `uad` | `~/.wine-slate` | patched d2d1/dcomp | installs UA Connect, starts PACE + component watcher, opens UA Connect |
+| `uad` | `~/.wine-slate` | patched d2d1/dcomp | installs PACE if provided, UA Connect, component watcher, launchers |
 | `native` | `~/.wine-ni` | ni-wine | installs the ni-wine package, runs `ni doctor`, registers VST3 |
 | `cradle` | `~/.wine` | system | installs the `app.cradle://` handler; optionally installs Cradle Hub |
 | `slatehelp` | `~/.wine-slate` | patched d2d1/dcomp | prints the Slate/JST/cloud checklist |
@@ -68,7 +70,7 @@ FIX / CHECK
 | `waves` | `~/.wine-waves` | system Wine | Waves Central, PowerShell shim, launcher, yabridgectl |
 | `smart` | varies | system or patched | detects D2D/iLok and asks where to install |
 | `bsa-hub` | `~/.wine-bsa` | patched d2d1/dcomp | installs the official Hub, then repacks/software-renders/signs it |
-| `bsa` | `~/.wine-bsa` | patched d2d1/dcomp | patches JUCE 8.0.x installers |
+| `bsa` | `~/.wine-bsa` | patched d2d1/dcomp | offers Hub setup if missing, then patches the plugin installer |
 | `audioloom` / `eventide` / `drumforge` / `juce8` | `~/.wine-eloy` | system + DXVK | patches newly installed JUCE 8 plugins |
 | `eloy` / `juce9` | `~/.wine-eloy` | system + DXVK | no renderer patch |
 
