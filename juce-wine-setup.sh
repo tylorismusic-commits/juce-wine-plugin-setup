@@ -22,6 +22,8 @@ INSTALLER=""
 CONTENT=""
 LICENSE_INSTALLER=""
 ILOK_ACCOUNT=""
+PLUGIN_PATH=""
+REPAIR_KIND=""
 PREFIX=""
 DRY=0
 NO_DEPS=0
@@ -139,13 +141,16 @@ Guided setup for Windows JUCE plugins under Wine. With no options it asks
 questions. Non-interactive options:
 
   --type NAME        check | studio | ilok | uad | native | cradle | optimize |
-                     desktop | bsa | bsa-hub | waves | audioloom | eventide |
-                     drumforge | eloy | juce8 | juce9 | smart | diagnose
+                     desktop | bsa | bsa-hub | waves | repair | audioloom |
+                     eventide | drumforge | eloy | juce8 | juce9 | smart | diagnose
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
   --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
   --license-installer PATH  PACE License Support installer (iLok/UAD)
   --ilok-account ID  iLok account for automatic cloud reopen (studio/ilok)
+  --repair KIND      gui | prefix | bsa-move | slate | reaper | ilok | uad |
+                     waves | desktop | diagnose
+  --plugin PATH      plugin .vst3 for --repair gui
   --ilok-cloud-open  after iLok setup, offer to open the iLok Cloud session
   --fix              with check/studio: install missing packages/verbs
   --target NAME      smart only: system | d2d | cloud | slate
@@ -168,6 +173,7 @@ Types:
   bsa        Black Salt Audio plugin installer (patched Wine, ~/.wine-bsa)
   bsa-hub    install + patch the official BSA Hub installer
   waves      Waves Central + PowerShell compatibility shim in ~/.wine-waves
+  repair     fix an installed plugin/prefix without reinstalling
   audioloom  AudioLoom/Moonbase JUCE 8 (system Wine, software patch)
   eventide   Eventide JUCE 8 (system Wine, software patch)
   drumforge  Drumforge JUCE 8 (system Wine, software patch)
@@ -191,6 +197,8 @@ while [ $# -gt 0 ]; do
         --ilok-account) ILOK_ACCOUNT="${2:?--ilok-account needs a value}"; shift ;;
         --ilok-cloud-open|--cloud-open) CLOUD_OPEN=1 ;;
         --fix) FIX_DEPS=1 ;;
+        --repair) REPAIR_KIND="${2:?--repair needs a value}"; shift ;;
+        --plugin) PLUGIN_PATH="${2:?--plugin needs a path}"; shift ;;
         --target) TARGET="${2:?--target needs a value}"; shift ;;
         --smart|--auto) TYPE=smart ;;
         --no-ask) NO_ASK=1 ;;
@@ -464,6 +472,7 @@ installer_label() {
         bsa) echo "Black Salt Audio plugin" ;;
         bsa-hub) echo "Black Salt Audio Hub" ;;
         waves) echo "Waves Central" ;;
+        repair) echo "repair an existing install" ;;
         eloy) echo "Eloy Drums" ;;
         audioloom) echo "AudioLoom/Moonbase" ;;
         eventide) echo "Eventide" ;;
@@ -694,6 +703,7 @@ category_name() {
         bsa) echo "Black Salt Audio plugin" ;;
         bsa-hub) echo "Black Salt Audio Hub (install + patch)" ;;
         waves) echo "Waves Central" ;;
+        repair) echo "repair an existing install" ;;
         audioloom) echo "AudioLoom/Moonbase JUCE 8" ;;
         eventide) echo "Eventide JUCE 8" ;;
         drumforge) echo "Drumforge JUCE 8" ;;
@@ -735,8 +745,9 @@ What do you want to do?
   17) Optimize plugin load times + clean REAPER list
   18) Repair desktop launchers (iLok, UA Connect, BSA Hub, Cradle)
   19) Waves Central (new prefix + PowerShell shim)
+  20) Repair an existing install (wrong fix, GUI, prefix, cache)
 EOF
-    ask "Choice [0-19]:" choice
+    ask "Choice [0-20]:" choice
     case "$choice" in
         0) TYPE=check ;;
         1) TYPE=studio ;;
@@ -758,12 +769,13 @@ EOF
         17) TYPE=optimize ;;
         18) TYPE=desktop ;;
         19) TYPE=waves ;;
+        20) TYPE=repair ;;
         *) die "invalid choice" ;;
     esac
 fi
 
 case "$TYPE" in
-    check|studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|desktop|bsa|bsa-hub|waves|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
+    check|studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|desktop|bsa|bsa-hub|waves|repair|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
     *) die "unknown --type '$TYPE' (try --help)" ;;
 esac
 
@@ -843,7 +855,7 @@ esac
 choose_target
 case "$TYPE" in
     studio|ilok|uad) PATCH=0; [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
-    check|native|cradle|diagnose|slatehelp|optimize|desktop|bsa-hub|waves|eloy|juce9) PATCH=0 ;;
+    check|native|cradle|diagnose|slatehelp|optimize|desktop|bsa-hub|waves|repair|eloy|juce9) PATCH=0 ;;
 esac
 
 say "Setup plan"
@@ -908,6 +920,130 @@ check_setup() {
     fi
 }
 
+repair_setup() {
+    if [ -z "$REPAIR_KIND" ] && [ "$NO_ASK" -eq 1 ]; then
+        REPAIR_KIND=diagnose
+    fi
+    if [ -z "$REPAIR_KIND" ]; then
+        say "What needs fixing?"
+        cat <<'EOF'
+  1) Blank/white GUI or mouse clicks ignored
+  2) Prefix needs DXVK/browser/focus/yabridge repair
+  3) BSA plugin is in the wrong prefix
+  4) Slate GUI/GPU rendering
+  5) Plugin is missing from REAPER
+  6) iLok/PACE plugin hangs before its window
+  7) UAD components are missing
+  8) Waves PowerShell/launcher problem
+  9) Desktop launchers/duplicates
+ 10) Full prerequisite/prefix diagnosis
+EOF
+        ask "Choice [1-10]:" rchoice
+        case "$rchoice" in
+            1) REPAIR_KIND=gui ;;
+            2) REPAIR_KIND=prefix ;;
+            3) REPAIR_KIND=bsa-move ;;
+            4) REPAIR_KIND=slate ;;
+            5) REPAIR_KIND=reaper ;;
+            6) REPAIR_KIND=ilok ;;
+            7) REPAIR_KIND=uad ;;
+            8) REPAIR_KIND=waves ;;
+            9) REPAIR_KIND=desktop ;;
+            10) REPAIR_KIND=diagnose ;;
+            *) die "invalid repair choice" ;;
+        esac
+    fi
+
+    case "$REPAIR_KIND" in
+        gui)
+            [ -n "$PLUGIN_PATH" ] || ask "Path to the plugin .vst3:" PLUGIN_PATH
+            BIN="$PLUGIN_PATH"
+            if [ -d "$BIN" ]; then
+                BIN="$(find "$BIN/Contents" -type f -name '*.vst3' 2>/dev/null | head -n1)"
+            fi
+            [ -n "$BIN" ] && [ -f "$BIN" ] || die "plugin binary not found: $PLUGIN_PATH"
+            say "Patching installed plugin: $BIN"
+            if [ "$DRY" -eq 1 ]; then
+                echo "  would run patch-juce-software.py --apply"
+            else
+                python3 "$TOOLS/patch-juce-software.py" "$BIN" --apply || true
+                command -v yabridgectl >/dev/null 2>&1 && yabridgectl sync --prune || true
+            fi
+            echo "Reopen the plugin in the DAW. Revert with:"
+            echo "  python3 $TOOLS/patch-juce-software.py '$BIN' --revert"
+            ;;
+        prefix)
+            if [ -z "${PREFIX:-}" ]; then ask "Wine prefix to repair:" PREFIX; fi
+            [ -d "$PREFIX/drive_c" ] || die "prefix not found: $PREFIX"
+            say "Repairing prefix: $PREFIX"
+            if [ "$DRY" -eq 1 ]; then
+                "$TOOLS/setup-juce-wine-plugins.sh" --prefix "$PREFIX" --reaper --dry-run
+            else
+                "$TOOLS/setup-juce-wine-plugins.sh" --prefix "$PREFIX" --reaper
+            fi
+            ;;
+        bsa-move)
+            say "Moving BSA to ~/.wine-bsa"
+            if [ "$DRY" -eq 1 ]; then echo "  would run setup-bsa-prefix.sh"; else "$TOOLS/setup-bsa-prefix.sh"; fi
+            ;;
+        slate)
+            say "Switching Slate plugins to CPU rendering"
+            if [ "$DRY" -eq 1 ]; then echo "  would run slate-cpu-render.sh"; else "$TOOLS/slate-cpu-render.sh"; fi
+            ;;
+        reaper)
+            say "Refreshing yabridge links and REAPER cache"
+            if [ "$DRY" -eq 0 ]; then
+                yabridgectl sync --prune || true
+                if pgrep -x reaper >/dev/null 2>&1; then
+                    echo "Close REAPER, then run:"
+                    echo "  python3 $TOOLS/clean-reaper-plugin-cache.py"
+                else
+                    python3 "$TOOLS/clean-reaper-plugin-cache.py" || true
+                fi
+            else
+                echo "  would sync yabridge and clean REAPER cache"
+            fi
+            ;;
+        ilok)
+            say "Checking iLok/PACE"
+            if [ "$DRY" -eq 1 ]; then echo "  would run check-ilok.sh"; else
+                WINEPREFIX="${PREFIX:-$SLATE_PREFIX}" "$TOOLS/check-ilok.sh" || true
+            fi
+            ;;
+        uad)
+            say "Starting the UAD component watcher"
+            if [ "$DRY" -eq 1 ]; then echo "  would start uad-watch-install.sh"; else
+                if [ -x "$HOME/.local/bin/uad-watch-install.sh" ]; then
+                    setsid env WINEPREFIX="$SLATE_PREFIX" sh "$HOME/.local/bin/uad-watch-install.sh" >"$HOME/.uad-watch.log" 2>&1 </dev/null &
+                    echo "Watcher started: ~/.uad-watch.log"
+                else
+                    echo "uad-watch-install.sh is not installed. Run --type uad first."
+                fi
+            fi
+            ;;
+        waves)
+            say "Repairing the Waves PowerShell shim"
+            if [ "$DRY" -eq 1 ]; then echo "  would install shim and refresh launchers"; else
+                "$TOOLS/install-waves-powershell-shim.sh" --prefix "$HOME/.wine-waves" || true
+                install_desktop_entries
+            fi
+            ;;
+        desktop)
+            say "Repairing desktop launchers"
+            if [ "$DRY" -eq 1 ]; then echo "  would rebuild launchers"; else
+                ensure_reaper_wrapper
+                install_desktop_entries
+            fi
+            ;;
+        diagnose)
+            check_setup
+            ;;
+        *)
+            die "unknown repair kind: $REPAIR_KIND"
+            ;;
+    esac
+}
+
 optimize_setup() {
     say "Optimizing Wine plugin startup"
     ensure_reaper_wrapper
@@ -968,7 +1104,7 @@ case "$TYPE" in
     studio|ilok|uad) echo "  prefix:    ${PREFIX:-$SLATE_PREFIX} (patched Wine)" ;;
     native) echo "  prefix:    ${PREFIX:-$HOME/.wine-ni} (ni-wine)" ;;
     cradle) echo "  prefix:    ${PREFIX:-$HOME/.wine} (system Wine)" ;;
-    check|diagnose|slatehelp|optimize|desktop) echo "  prefix:    all known prefixes" ;;
+    check|diagnose|slatehelp|optimize|desktop|repair) echo "  prefix:    all known prefixes" ;;
     *)   echo "  prefix:    ${PREFIX:-$ELOY_PREFIX} (system Wine)" ;;
 esac
 echo "  patch:     $([ "$PATCH" -eq 1 ] && echo yes || echo no)"
@@ -994,7 +1130,7 @@ preflight_safety() {
     else
         target="${PREFIX:-$ELOY_PREFIX}"
         case "$TYPE" in
-            check|diagnose|slatehelp|optimize|desktop)
+            check|diagnose|slatehelp|optimize|desktop|repair)
                 echo "  target:   all known prefixes (safe changes)"
                 return 0 ;;
         esac
@@ -1061,7 +1197,7 @@ fi
 preflight_safety
 check_base
 case "$TYPE" in
-    check|bsa-hub|waves|uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize|desktop) : ;;  # no winetricks step
+    check|bsa-hub|waves|uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize|desktop|repair) : ;;  # no winetricks step
     *) if [ "$TARGET" = slate ]; then :; else ensure_current_winetricks; fi ;;
 esac
 ensure_tools
@@ -1599,6 +1735,9 @@ EOF
         ;;
     waves)
         install_waves
+        ;;
+    repair)
+        repair_setup
         ;;
     smart|eventide)
         ensure_slate_prefix

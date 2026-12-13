@@ -51,6 +51,7 @@ FIX / CHECK
 17) Optimize plugin load times + clean REAPER list
 18) Repair desktop launchers (iLok, UA Connect, BSA Hub, Cradle)
 19) Waves Central (new prefix + PowerShell shim)
+20) Repair an existing install (wrong fix, GUI, prefix, cache)
 ```
 
 ## What each path does
@@ -68,6 +69,7 @@ FIX / CHECK
 | `optimize` | all | — | warm-up service, yabridge groups, font slimming, REAPER cache cleanup |
 | `desktop` | all | — | writes prefix-aware iLok, UA Connect, BSA Hub, Cradle and Waves launchers; removes Wine-generated duplicates |
 | `waves` | `~/.wine-waves` | system Wine | Waves Central, PowerShell shim, launcher, yabridgectl |
+| `repair` | all | — | patches an installed plugin, repairs a prefix, or refreshes links/cache |
 | `smart` | varies | system or patched | detects D2D/iLok and asks where to install |
 | `bsa-hub` | `~/.wine-bsa` | patched d2d1/dcomp | installs the official Hub, then repacks/software-renders/signs it |
 | `bsa` | `~/.wine-bsa` | patched d2d1/dcomp | offers Hub setup if missing, then patches the plugin installer |
@@ -117,6 +119,12 @@ sh /tmp/juce-wine-setup.sh --type native
 
 ```bash
 sh /tmp/juce-wine-setup.sh --type cradle
+```
+
+**Repair an installed plugin / prefix:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type repair
 ```
 
 **Waves Central / Waves plugins:**
@@ -183,6 +191,9 @@ See [ELOY.md](ELOY.md) for the content path and licensing.
 --prefix PATH      override the prefix
 --license-installer PATH  PACE License Support installer (iLok/UAD)
 --ilok-account ID  iLok account for automatic cloud reopen
+--repair KIND      gui | prefix | bsa-move | slate | reaper | ilok | uad |
+                   waves | desktop | diagnose
+--plugin PATH      plugin .vst3 for --repair gui
 --fix              with check/studio: install missing packages/verbs
 --ilok-cloud-open  after iLok setup, offer to open the iLok Cloud session
 --no-patch         do not apply the JUCE software-renderer patch

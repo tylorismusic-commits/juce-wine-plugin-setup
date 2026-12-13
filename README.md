@@ -39,6 +39,7 @@ Then:
 | **I am new to Linux audio** | **[START-HERE.md](START-HERE.md)** |
 | **What do I need installed?** | **[PREREQUISITES.md](PREREQUISITES.md)** + `check-prerequisites.sh` |
 | **How do I remove a vendor cleanly?** | **[UNINSTALL.md](UNINSTALL.md)** |
+| **I installed it but it needs a different fix** | **[REPAIR.md](REPAIR.md)** + `--type repair` |
 | **All documents, grouped** | **[docs/INDEX.md](docs/INDEX.md)** |
 | **I want a guided installer that asks questions** | **[WIZARD.md](WIZARD.md)** — `curl` + run |
 | **I want a producer-ready machine in one day** | **[STUDIO-SETUP.md](STUDIO-SETUP.md)** |
@@ -123,6 +124,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[CRADLE-GGD.md](CRADLE-GGD.md)** | Cradle Hub / GGD `app.cradle://` browser handler |
 | **[WAVES.md](WAVES.md)** | Waves Central, PowerShell shim, device licenses, WaveShell/VST3 |
 | **[UNINSTALL.md](UNINSTALL.md)** | Safe uninstall order, deactivation first, Waves example |
+| **[REPAIR.md](REPAIR.md)** | Fix an installed plugin/prefix without reinstalling |
 | **[OPTIMIZE.md](OPTIMIZE.md)** | Warming, yabridge groups, font slimming, REAPER cache cleanup |
 | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** | Build the patched setup using your own BSA Hub installer |
 | **[FEDORA.md](FEDORA.md)** | Portable bundle and install steps on Fedora 44/45 |
@@ -318,7 +320,7 @@ Java/OpenSSL only when rebuilding the BSA Hub.
 │   └── screenshots/
 ├── UAD.md  PACE-ILOK.md  SLATE.md  KONTAKT.md
 ├── CRADLE-GGD.md  ELOY.md  ML-SOUND-LAB.md
-├── WAVES.md  UNINSTALL.md  OPTIMIZE.md  TRAY.md
+├── WAVES.md  UNINSTALL.md  REPAIR.md  OPTIMIZE.md  TRAY.md
 ├── FROM-SCRATCH.md  FEDORA.md  DEBIAN-UBUNTU.md  ARCH.md
 ├── WINE-D2D.md  BSA-INSTALLERS.md  HUB.md
 ├── INSTALLERS.md  HOW-IT-WORKS.md  HOSTS.md

@@ -134,6 +134,7 @@ large unused fonts, and removes stale REAPER company entries.
 | Fix a license hang | **[PACE-ILOK.md](PACE-ILOK.md)** |
 | Fix the tray icon | **[TRAY.md](TRAY.md)** |
 | Remove a vendor cleanly | **[UNINSTALL.md](UNINSTALL.md)** |
+| I installed it but need a different fix | **[REPAIR.md](REPAIR.md)** + `--type repair` |
 | See every document | **[README.md](README.md#documentation-map)** |
 
 ## Adding more plugins later

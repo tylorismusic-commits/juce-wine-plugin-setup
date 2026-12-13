@@ -48,7 +48,7 @@ for f in install-bsa-fedora.sh install-bsa-arch.sh install-browser-handler.sh \
          wine-sni-bridge.service WINE-D2D.md HUB.md TRAY.md ARCH.md ELOY.md \
          install-eloy-fedora.sh install-desktop-entries.sh install-wine-warmup.sh \
          wine-plugin-warmup.sh install-yabridge-groups.sh install-cradle-handler.sh \
-         install-waves.sh install-waves-powershell-shim.sh WAVES.md UNINSTALL.md \
+         install-waves.sh install-waves-powershell-shim.sh WAVES.md UNINSTALL.md REPAIR.md \
          uninstall-waves.sh \
          patch-wine-sni-bridge.py clean-reaper-plugin-cache.py slim-wine-fonts.sh \
          FEDORA.md DEBIAN-UBUNTU.md FROM-SCRATCH.md README.md; do
