@@ -140,6 +140,19 @@ Logs:
 ~/.wine-waves/drive_c/users/<you>/AppData/Local/Waves Audio/Logs/
 ```
 
+## Uninstall
+
+```bash
+./uninstall-waves.sh --dry-run
+./uninstall-waves.sh
+```
+
+This asks you to deactivate the device in Waves Central first, then removes the
+prefix, yabridge links, launchers and REAPER cache entries. It moves the prefix
+to `~/.local/share/plugin-disabled/` by default; add `--purge` to delete it.
+
+See [UNINSTALL.md](UNINSTALL.md) for the general pattern.
+
 ## Notes
 
 - Keep Waves in its own prefix; it installs its own license engine and servers.

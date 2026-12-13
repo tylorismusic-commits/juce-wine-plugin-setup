@@ -114,6 +114,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[KONTAKT.md](KONTAKT.md)** | Kontakt 8 / Native Access via ni-wine (`~/.wine-ni`) |
 | **[CRADLE-GGD.md](CRADLE-GGD.md)** | Cradle Hub / GGD `app.cradle://` browser handler |
 | **[WAVES.md](WAVES.md)** | Waves Central, PowerShell shim, device licenses, WaveShell/VST3 |
+| **[UNINSTALL.md](UNINSTALL.md)** | Safe uninstall order, deactivation first, Waves example |
 | **[OPTIMIZE.md](OPTIMIZE.md)** | Warming, yabridge groups, font slimming, REAPER cache cleanup |
 | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** | Build the patched setup using your own BSA Hub installer |
 | **[FEDORA.md](FEDORA.md)** | Portable bundle and install steps on Fedora 44/45 |
@@ -165,6 +166,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `install-desktop-entries.sh` | Prefix-aware iLok, UA Connect, BSA Hub and Cradle launchers; removes duplicates |
 | `install-waves.sh` | Waves Central in `~/.wine-waves`, PowerShell shim, launcher, yabridge |
 | `install-waves-powershell-shim.sh` | Reports PowerShell 5.1 to Waves Central under Wine |
+| `uninstall-waves.sh` | Deactivate Waves, then remove prefix/links/launchers/cache |
 | `wine-plugin-warmup.sh` | Starts Wine/PACE/UA Helper and page-caches WebView2/plugin files at login |
 | `install-wine-warmup.sh` | Installs the warm-up script and systemd user service |
 | `install-yabridge-groups.sh` | Groups UAD/BSA/Canvas plugins into shared Wine hosts |
