@@ -1,5 +1,9 @@
 # Black Salt Audio Hub on Wine
 
+> **Easiest current path:** `juce-wine-setup.sh --type bsa-hub --installer
+> /path/to/HubInstaller.exe`. This page explains the repack internals and the
+> manual/portable-bundle workflow.
+
 The Hub is a **.NET 10 + Avalonia 11.3.12** app, not JUCE. Under stock Wine it
 opens as a white box because Avalonia defaults to **ANGLE EGL +
 WinUIComposition**, which Wine does not present correctly.

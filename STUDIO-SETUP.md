@@ -25,7 +25,9 @@ The wizard is safe to re-run. It never deletes a prefix.
 | 4 | Slate / JST (same prefix, one cloud session) | `--type slatehelp` / `--type smart` | 15 min |
 | 5 | Kontakt 8 / Native Instruments | `--type native` | 15 min + library downloads |
 | 6 | Cradle Hub / GGD browser callback | `--type cradle` | 5 min |
-| 7 | Other plugins (BSA, Eloy, JUCE) | menu choices | as needed |
+| 7 | BSA Hub from the official installer | `--type bsa-hub` | 10 min + build |
+| 8 | Waves Central / Waves plugins | `--type waves` | 10 min + downloads |
+| 9 | Other plugins (BSA, Eloy, JUCE) | menu choices | as needed |
 
 `--type studio` runs steps 2 and 3 together. It also installs the desktop
 launchers and the login warm-up, so the next boot behaves the same way.
@@ -42,6 +44,7 @@ prefix-aware launchers:
 | UA Connect (UAD) | `~/.wine-slate` | patched Wine |
 | Black Salt Audio Hub | `~/.wine-bsa` | patched Wine |
 | Cradle Hub | `~/.wine` | system Wine |
+| Waves Central | `~/.wine-waves` | system Wine |
 
 They replace the Wine-generated entries, which often point at deleted test
 prefixes such as `.wine-slate-test` or `.wine-studiotest`. Run this any time the
@@ -65,6 +68,7 @@ Use one prefix per vendor line. Do not mix Wine builds.
 | `~/.wine-bsa` | patched D2D | BSA Hub and BSA plugins only |
 | `~/.wine-ni` | ni-wine | Native Access, Kontakt 8, NI libraries |
 | `~/.wine-eloy` | system + DXVK | Eloy, AudioLoom, Drumforge, generic JUCE |
+| `~/.wine-waves` | system Wine | Waves Central, WaveShell, Waves plugins |
 
 `wine-prefix-router` picks the Wine build from the plugin's prefix. It forces
 the matching `WINEPREFIX` and never lets the patched Wine touch `~/.wine`.
@@ -102,7 +106,7 @@ what you are entitled to.
 
 If you only install four things, install these in this order:
 
-1. **PACE License Support 5.10.5** in `~/.wine-slate`
+1. **Current PACE License Support** in `~/.wine-slate` (5.10.5 tested)
 2. **UA Connect** in `~/.wine-slate`, then download the licensed UAD plugins
 3. **Slate/JST** in `~/.wine-slate`, with one iLok Cloud session
 4. **Kontakt 8** through `ni-wine` in `~/.wine-ni`

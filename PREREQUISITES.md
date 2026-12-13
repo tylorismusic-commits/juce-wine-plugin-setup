@@ -76,6 +76,12 @@ app needs:
 
 The plugins only need the finished Hub; the SDK is not a runtime dependency.
 
+### Waves PowerShell shim
+
+Waves Central checks PowerShell at startup. Wine's PowerShell 7 does not work
+reliably here, so `install-waves.sh` builds a tiny .NET 10 shim. That is the only
+reason .NET is needed for Waves; the plugins themselves do not use it.
+
 ### Also needed
 
 - A working OpenGL/Vulkan driver (NVIDIA/AMD/Intel).

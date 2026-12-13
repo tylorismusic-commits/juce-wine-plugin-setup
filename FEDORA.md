@@ -1,5 +1,9 @@
 # Fedora 44/45 setup
 
+> **Easiest current path:** use [START-HERE.md](START-HERE.md) and
+> `juce-wine-setup.sh --type bsa-hub`. This page is the portable-bundle and
+> manual reference.
+
 This page is for setting up the BSA Hub and BSA plugins on Fedora.
 
 There are two ways to get the setup:

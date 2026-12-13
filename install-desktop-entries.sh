@@ -225,6 +225,37 @@ else
     rm -f "$APPS/cradle-hub.desktop"
 fi
 
+WAVES="${WAVES_PREFIX:-$HOME/.wine-waves}"
+if [ -f "$WAVES/drive_c/Program Files/Waves Central/Waves Central.exe" ]; then
+    cat > "$BIN/waves-central" <<'EOF'
+#!/bin/sh
+export WINEPREFIX="${WAVES_PREFIX:-$HOME/.wine-waves}"
+export WINEDEBUG="${WINEDEBUG:--all}"
+wine "C:\\Program Files\\Waves Central\\Waves Central.exe" --no-sandbox "$@"
+rc=$?
+if command -v yabridgectl >/dev/null 2>&1; then
+    yabridgectl add "$HOME/.wine-waves/drive_c/Program Files/Common Files/VST3" 2>/dev/null || true
+    yabridgectl sync --prune >/dev/null 2>&1 || true
+fi
+exit $rc
+EOF
+    chmod +x "$BIN/waves-central"
+    cat > "$APPS/waves-central.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Waves Central
+Comment=Waves plugin manager and licenses
+Exec=$BIN/waves-central
+Icon=wine
+Terminal=false
+Categories=AudioVideo;
+StartupNotify=true
+StartupWMClass=waves central.exe
+EOF
+else
+    rm -f "$BIN/waves-central" "$APPS/waves-central.desktop"
+fi
+
 # --------------------------------------------------------------- deduplicate
 rm -f \
     "$APPS/wine/Programs/UA Connect.desktop" \

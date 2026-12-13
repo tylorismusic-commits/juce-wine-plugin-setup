@@ -52,7 +52,7 @@ current installer from UAD. This was tested with an empty prefix:
 ```bash
 WINEPREFIX="$HOME/.wine-slate" \
   "$HOME/.local/share/wine-d2d1-dcomp/bin/wine" \
-  "Z:\\path\\to\\UA_Connect_1_11_2_3961_Win.exe" /S
+  "Z:\\path\\to\\UA Connect Installer.exe" /S
 ```
 
 Result: exit code 0, `Program Files/UA Connect/UA Connect.exe`, and
@@ -68,7 +68,7 @@ just leaves the InstallShield window waiting.)
 
 ```bash
 ./juce-wine-setup.sh --type studio \
-  --installer "/path/to/UA_Connect_1_11_2_3961_Win.exe" \
+  --installer "/path/to/UA Connect Installer.exe" \
   --license-installer "/path/to/License Support Win64.exe"
 ```
 

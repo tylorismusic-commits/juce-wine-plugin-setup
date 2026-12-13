@@ -68,7 +68,7 @@ everything else to system Wine.
    P="$HOME/.local/share/wine-d2d1-dcomp"
    WINEPREFIX="$HOME/.wine-slate" "$P/bin/wineboot" -u
    ```
-2. Install **License Support 5.10.5** into it (the GUI wizard; the silent
+2. Install the **current PACE License Support** into it (5.10.5 tested; the GUI wizard; the silent
    installer is unreliable):
    ```bash
    WINEPREFIX="$HOME/.wine-slate" "$P/bin/wine" \

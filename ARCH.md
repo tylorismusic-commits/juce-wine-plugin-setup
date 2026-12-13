@@ -1,5 +1,8 @@
 # Arch Linux setup
 
+> **Easiest current path:** use [START-HERE.md](START-HERE.md) and the wizard.
+> This page is the reference package/version and manual setup guide.
+
 This is the reference Arch configuration for the BSA patched-Wine setup. It also
 works for other Arch-based distributions with the same packages.
 

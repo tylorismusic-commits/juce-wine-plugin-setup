@@ -133,6 +133,7 @@ large unused fonts, and removes stale REAPER company entries.
 | Fix a broken GUI | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** / **[WINE-D2D.md](WINE-D2D.md)** |
 | Fix a license hang | **[PACE-ILOK.md](PACE-ILOK.md)** |
 | Fix the tray icon | **[TRAY.md](TRAY.md)** |
+| Remove a vendor cleanly | **[UNINSTALL.md](UNINSTALL.md)** |
 | See every document | **[README.md](README.md#documentation-map)** |
 
 ## Adding more plugins later

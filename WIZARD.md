@@ -25,6 +25,7 @@ on first use if you did not clone the repo.
 
 ```text
 FIRST-TIME SETUP
+ 0) Check prerequisites / doctor (start here)
  1) Studio setup: iLok/PACE, then UAD/UA Connect (recommended)
  2) iLok/PACE licensing only
  3) Slate / JST / cloud iLok help
@@ -45,6 +46,9 @@ INSTALL A PLUGIN
 
 FIX / CHECK
 16) Diagnose my existing setup
+17) Optimize plugin load times + clean REAPER list
+18) Repair desktop launchers (iLok, UA Connect, BSA Hub, Cradle)
+19) Waves Central (new prefix + PowerShell shim)
 ```
 
 ## What each path does
@@ -53,14 +57,14 @@ FIX / CHECK
 | --- | --- | --- | --- |
 | `check` | all | — | host tools + every prefix; can install missing packages |
 | `studio` | `~/.wine-slate` | patched d2d1/dcomp | iLok/PACE, then UA Connect + UAD watcher |
-| `ilok` | `~/.wine-slate` | patched d2d1/dcomp | installs License Support 5.10.5, starts PACE, checks licenses, opens ILM |
+| `ilok` | `~/.wine-slate` | patched d2d1/dcomp | installs the current PACE License Support, starts PACE, checks licenses, opens ILM |
 | `uad` | `~/.wine-slate` | patched d2d1/dcomp | installs UA Connect, starts PACE + component watcher, opens UA Connect |
 | `native` | `~/.wine-ni` | ni-wine | installs the ni-wine package, runs `ni doctor`, registers VST3 |
 | `cradle` | `~/.wine` | system | installs the `app.cradle://` handler; optionally installs Cradle Hub |
 | `slatehelp` | `~/.wine-slate` | patched d2d1/dcomp | prints the Slate/JST/cloud checklist |
 | `diagnose` | all | — | prints prefixes, PACE, yabridge, and license summaries |
 | `optimize` | all | — | warm-up service, yabridge groups, font slimming, REAPER cache cleanup |
-| `desktop` | all | — | writes prefix-aware iLok, UA Connect, BSA Hub and Cradle launchers; removes Wine-generated duplicates |
+| `desktop` | all | — | writes prefix-aware iLok, UA Connect, BSA Hub, Cradle and Waves launchers; removes Wine-generated duplicates |
 | `waves` | `~/.wine-waves` | system Wine | Waves Central, PowerShell shim, launcher, yabridgectl |
 | `smart` | varies | system or patched | detects D2D/iLok and asks where to install |
 | `bsa-hub` | `~/.wine-bsa` | patched d2d1/dcomp | installs the official Hub, then repacks/software-renders/signs it |
@@ -83,8 +87,8 @@ sh /tmp/juce-wine-setup.sh --type check
 
 ```bash
 sh /tmp/juce-wine-setup.sh --type studio \
-  --installer "/path/to/UA_Connect_1_11_2.exe" \
-  --license-installer "/path/to/License Support Win64.exe"
+  --installer "/path/to/UA Connect Installer.exe" \
+  --license-installer "/path/to/License Support Installer.exe"
 ```
 
 **iLok only:**
@@ -98,7 +102,7 @@ sh /tmp/juce-wine-setup.sh --type ilok \
 
 ```bash
 sh /tmp/juce-wine-setup.sh --type uad \
-  --installer "/path/to/UA_Connect_1_11_2.exe"
+  --installer "/path/to/UA Connect Installer.exe"
 ```
 
 **Kontakt 8:**

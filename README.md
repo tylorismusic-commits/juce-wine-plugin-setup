@@ -36,6 +36,7 @@ Then:
 | --- | --- |
 | **I am new to Linux audio** | **[START-HERE.md](START-HERE.md)** |
 | **What do I need installed?** | **[PREREQUISITES.md](PREREQUISITES.md)** + `check-prerequisites.sh` |
+| **How do I remove a vendor cleanly?** | **[UNINSTALL.md](UNINSTALL.md)** |
 | **All documents, grouped** | **[docs/INDEX.md](docs/INDEX.md)** |
 | **I want a guided installer that asks questions** | **[WIZARD.md](WIZARD.md)** — `curl` + run |
 | **I want a producer-ready machine in one day** | **[STUDIO-SETUP.md](STUDIO-SETUP.md)** |
@@ -83,10 +84,12 @@ More, including Silencer and a fresh-prefix sign-in test:
 
 | Prefix | Wine | Purpose |
 | --- | --- | --- |
+| `~/.wine` | system Wine | Cradle/GGD, Soundtoys, misc plugins |
 | `~/.wine-bsa` | patched d2d1/dcomp Wine | BSA Hub, BSA plugins, BSA installs |
 | `~/.wine-slate` | patched d2d1/dcomp Wine | Slate/JST cloud, Eventide, UAD and other D2D plugins |
 | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | Eloy Drums and all other non-BSA plugins (name is historical) |
 | `~/.wine-ni` | ni-wine | Native Access, Kontakt 8, NI libraries |
+| `~/.wine-waves` | system Wine | Waves Central and Waves plugins |
 | other prefixes | system Wine | anything else |
 
 `wine-prefix-router` chooses the Wine build from the plugin's prefix, so BSA
@@ -109,6 +112,9 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 
 | File | What it covers |
 | --- | --- |
+| **[START-HERE.md](START-HERE.md)** | Beginner path: prerequisites → doctor → wizard → REAPER |
+| **[PREREQUISITES.md](PREREQUISITES.md)** | Wine/yabridge/winetricks explained per prefix |
+| **[docs/INDEX.md](docs/INDEX.md)** | Every page grouped by task |
 | **[WIZARD.md](WIZARD.md)** | One interactive script: checks the system, asks what you install, picks prefix/Wine/patch |
 | **[STUDIO-SETUP.md](STUDIO-SETUP.md)** | Recommended one-day order: iLok, UAD, Slate, Kontakt, Cradle |
 | **[KONTAKT.md](KONTAKT.md)** | Kontakt 8 / Native Access via ni-wine (`~/.wine-ni`) |
@@ -127,7 +133,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[INSTALLERS.md](INSTALLERS.md)** | Running ordinary Windows plugin installers |
 | **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | Plain-English explanation of DXVK, D2D, focus and the software patch |
 | **[HOSTS.md](HOSTS.md)** | Using the plugins in Ardour/Bitwig/Carla/Mixbus and the required environment |
-| **[PACE-ILOK.md](PACE-ILOK.md)** | PACE 5.10.5, license DB repair, and why unlicensed plugins hang |
+| **[PACE-ILOK.md](PACE-ILOK.md)** | current PACE License Support (5.10.5 tested), license DB repair, and why unlicensed plugins hang |
 | **[SLATE.md](SLATE.md)** | Complete Access direct installers, current Slate/Kilohearts builds |
 | **[ML-SOUND-LAB.md](ML-SOUND-LAB.md)** | Which ML Sound Lab plugins use `.wine` vs `.wine-slate` |
 | **[UAD.md](UAD.md)** | UA Connect/PACE setup and the component capture/extract fix |
@@ -157,13 +163,13 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `uad-watch-install.sh` | Watches UA Connect downloads and installs UAD components automatically (defaults to `.wine-slate`) |
 | `catalog-plugins.py` | Builds `~/PLUGIN-CATALOG.md` + CSV from `yabridgectl status` |
 | `test-plugins.py` | Headless carla load test for cataloged plugins (Xvfb) |
-| `bsa-auto-install.sh` | Watches Hub downloads and patches failing JUCE installers |
+| `bsa-auto-install.sh` | Watches Hub downloads, patches queued JUCE installers, and handles multiple products |
 | `bsa-sync.sh` | Registers the BSA prefix and runs `yabridgectl sync` |
 | `wine-prefix-router` | yabridge `WINELOADER` shim, routes by prefix |
 | `install-browser-handler.sh` | Sends Wine http(s) URLs to the Linux browser |
 | `install-cradle-handler.sh` | Registers `app.cradle://` / `cradle://` so Cradle Hub and GGD sign-in returns from the browser |
 | `patch-wine-sni-bridge.py` | Hides the floating Wine tray host and fixes Noctalia/HiDPI tray menus |
-| `install-desktop-entries.sh` | Prefix-aware iLok, UA Connect, BSA Hub and Cradle launchers; removes duplicates |
+| `install-desktop-entries.sh` | Prefix-aware iLok, UA Connect, BSA Hub, Cradle and Waves launchers; removes duplicates |
 | `install-waves.sh` | Waves Central in `~/.wine-waves`, PowerShell shim, launcher, yabridge |
 | `install-waves-powershell-shim.sh` | Reports PowerShell 5.1 to Waves Central under Wine |
 | `uninstall-waves.sh` | Deactivate Waves, then remove prefix/links/launchers/cache |
@@ -282,6 +288,7 @@ current vendor build; the wizard does not pin installer versions.
 | yabridge + `yabridgectl` | bridges VST/VST3 into REAPER |
 | winetricks | per-prefix fonts/VC++/.NET/DXVK |
 | Python 3, curl, tar, zstd, cabextract, 7z | helpers and installers |
+| .NET 10 SDK + Java | .NET for the BSA Hub repack and Waves shim; Java for Hub signing |
 
 Full per-prefix explanation and Fedora/Arch/Ubuntu package commands:
 **[PREREQUISITES.md](PREREQUISITES.md)**.
@@ -298,59 +305,34 @@ Java/OpenSSL only when rebuilding the BSA Hub.
 
 ```text
 .
-├── README.md                 ← this index
-├── START-HERE.md             ← beginner path (read this first)
-├── PREREQUISITES.md          ← Wine/yabridge/winetricks per prefix
-├── docs/INDEX.md             ← all docs grouped by task
-├── WIZARD.md                 ← guided installer
-├── FROM-SCRATCH.md           ← build with your own Hub installer
-├── FEDORA.md                 ← Fedora bundle and install
-├── DEBIAN-UBUNTU.md          ← Ubuntu/Debian setup
-├── ARCH.md                   ← Arch reference setup
-├── WINE-D2D.md               ← BSA patched-Wine prefix
-├── BSA-INSTALLERS.md         ← crashing JUCE 8.0.0 installers
-├── HUB.md                    ← Hub repack/sign
-├── ELOY.md                   ← Eloy Drums
-├── INSTALLERS.md             ← ordinary Windows installers
-├── HOW-IT-WORKS.md           ← technical explanation
-├── HOSTS.md                  ← Ardour/Bitwig/Carla/Mixbus
-├── PACE-ILOK.md              ← iLok/PACE repair and license checks
-├── SLATE.md                  ← Slate Digital / Kilohearts installers
-├── ML-SOUND-LAB.md           ← ML Sound Lab prefix/renderer table
-├── UAD.md                    ← UA Connect/PACE and component workaround
-├── TRAY.md                   ← tray bridge
+├── README.md                  ← index
+├── START-HERE.md              ← read this first
+├── PREREQUISITES.md           ← host + per-prefix requirements
+├── STUDIO-SETUP.md            ← recommended one-day order
+├── WIZARD.md                  ← menu, flags, examples
 ├── docs/
+│   ├── INDEX.md               ← all docs by task
 │   ├── SCREENSHOTS.md
 │   └── screenshots/
-├── check-prerequisites.sh    ← doctor for host + every prefix
-├── juce-wine-setup.sh
+├── UAD.md  PACE-ILOK.md  SLATE.md  KONTAKT.md
+├── CRADLE-GGD.md  ELOY.md  ML-SOUND-LAB.md
+├── WAVES.md  UNINSTALL.md  OPTIMIZE.md  TRAY.md
+├── FROM-SCRATCH.md  FEDORA.md  DEBIAN-UBUNTU.md  ARCH.md
+├── WINE-D2D.md  BSA-INSTALLERS.md  HUB.md
+├── INSTALLERS.md  HOW-IT-WORKS.md  HOSTS.md
+├── check-prerequisites.sh         ← doctor
+├── juce-wine-setup.sh             ← wizard
 ├── install-desktop-entries.sh
-├── install-bsa-arch.sh
-├── install-bsa-fedora.sh
-├── install-eloy-fedora.sh
+├── install-waves.sh  install-waves-powershell-shim.sh
+├── uninstall-waves.sh
 ├── install-wine-d2d.sh
-├── setup-bsa-prefix.sh
-├── build-hub-unpacked.sh
-├── sign-hub.sh
-├── run-bsa-hub.sh
-├── check-ilok.sh
-├── slate-versions.sh
-├── uad-capture.sh
-├── uad-install-captured.sh
-├── uad-watch-install.sh
-├── slate-cpu-render.sh
-├── catalog-plugins.py
-├── test-plugins.py
-├── setup-daw-compat.sh
-├── bsa-auto-install.sh
-├── bsa-sync.sh
+├── install-bsa-*.sh  bsa-*.sh
+├── uad-*.sh
+├── install-wine-warmup.sh  wine-plugin-warmup.sh
+├── install-yabridge-groups.sh  slim-wine-fonts.sh
+├── clean-reaper-plugin-cache.py
 ├── wine-prefix-router
-├── install-browser-handler.sh
-├── make-bundle.sh
-├── fix-eloy-fonts.sh
-├── patch-juce-software.py
-├── setup-juce-wine-plugins.sh
-└── run-wine-installer.sh
+└── setup-*.sh  build-hub-unpacked.sh  sign-hub.sh
 ```
 
 ## Legal
