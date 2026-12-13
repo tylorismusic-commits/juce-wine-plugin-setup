@@ -111,6 +111,10 @@ yabridgectl add "$HOME/.wine-waves/drive_c/Program Files/Common Files/VST3"
 yabridgectl sync
 ```
 
+The desktop launcher `waves-central` runs `yabridgectl sync --prune` when
+Waves Central closes, so a new WaveShell is picked up without rerunning the
+wizard.
+
 In REAPER, search for the **individual plugin names**, not just “WaveShell”:
 
 ```text

@@ -71,7 +71,14 @@ cat > "$HOME/.local/bin/waves-central" <<EOF
 #!/bin/sh
 export WINEPREFIX="\${WAVES_PREFIX:-$PREFIX}"
 export WINEDEBUG="\${WINEDEBUG:--all}"
-exec wine "C:\\\\Program Files\\\\Waves Central\\\\Waves Central.exe" --no-sandbox "\$@"
+wine "C:\\\\Program Files\\\\Waves Central\\\\Waves Central.exe" --no-sandbox "\$@"
+rc=\$?
+# A Waves update can install a new WaveShell; refresh yabridge after closing.
+if command -v yabridgectl >/dev/null 2>&1; then
+    yabridgectl add "$PREFIX/drive_c/Program Files/Common Files/VST3" 2>/dev/null || true
+    yabridgectl sync --prune >/dev/null 2>&1 || true
+fi
+exit \$rc
 EOF
 chmod +x "$HOME/.local/bin/waves-central"
 cat > "$HOME/.local/share/applications/waves-central.desktop" <<EOF

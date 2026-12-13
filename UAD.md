@@ -116,6 +116,9 @@ Then click **Download** / **Download All** in UA Connect. The watcher captures
 each `.tgz` before UA Connect deletes it and installs the VST3 and components
 automatically. It also runs `yabridgectl sync` when it exits (30 minute limit).
 
+The desktop **UA Connect (UAD)** launcher starts this watcher automatically, so
+after the first setup you can just open UA Connect and download more plugins.
+
 Without `WINEPREFIX`, the helper now prefers `~/.wine-slate` and falls back to
 `~/.wine`.
 

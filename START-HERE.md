@@ -135,6 +135,19 @@ large unused fonts, and removes stale REAPER company entries.
 | Fix the tray icon | **[TRAY.md](TRAY.md)** |
 | See every document | **[README.md](README.md#documentation-map)** |
 
+## Adding more plugins later
+
+You do **not** need to rerun the wizard. Open the vendor launcher:
+
+| Vendor | What happens |
+| --- | --- |
+| UAD / UA Connect | The launcher starts `uad-watch-install.sh` for `~/.wine-slate` automatically |
+| BSA | The Hub launcher starts the patched-installer watcher, then runs `bsa-sync` when the Hub closes |
+| Waves | The Waves Central launcher refreshes yabridge when it closes |
+| Slate/JST | Install through Complete Access; keep `~/.wine-slate` and the iLok Cloud session |
+
+After installing, reopen/rescan REAPER. That’s it.
+
 ## If something breaks
 
 The wizard writes a support report automatically:

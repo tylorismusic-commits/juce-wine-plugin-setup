@@ -123,11 +123,12 @@ PREFIX="$HOME/.wine-bsa" ./install-browser-handler.sh
 
 ## 6. Install and activate
 
-1. Launch the Hub: `~/.local/bin/run-bsa-hub.sh`
-2. Sign in through the browser
-3. Click Install for each product
-4. `bsa-sync   # or: yabridgectl sync`
-5. Launch REAPER through `~/.local/bin/reaper`
+1. Launch the Hub from the desktop launcher, or `~/.local/bin/bsa-hub`.
+2. Sign in through the browser.
+3. Click Install for each product. The launcher starts `bsa-auto-install.sh`
+   so failed JUCE 8.0.x installers are patched automatically.
+4. Close the Hub. The launcher runs `bsa-sync` (or run it yourself).
+5. Launch REAPER through `~/.local/bin/reaper`.
 
 Plugins are activated through the Hub; this repo does not bypass licensing.
 

@@ -89,13 +89,30 @@ export WINEDEBUG="\${WINEDEBUG:--all}"
 export DXVK_CONFIG="\${DXVK_CONFIG:-dxgi.enableDummyCompositionSwapchain = True}"
 WINE="\${WINE_BIN:-$PATCHED/bin/wine}"
 [ -x "\$WINE" ] || WINE=wine
+# UA Connect downloads components with a Windows extractor that is missing
+# under Wine. Start the capture/install watcher for this prefix automatically.
+WATCH="\$HOME/.local/bin/uad-watch-install.sh"
+if [ -x "\$WATCH" ] && ! pgrep -f 'uad-watch-install\\.sh' >/dev/null 2>&1; then
+    setsid env WINEPREFIX="\$WINEPREFIX" "\$WATCH" >"\$HOME/.uad-watch.log" 2>&1 </dev/null &
+fi
 exec "\$WINE" "C:\\\\Program Files\\\\UA Connect\\\\UA Connect.exe" "\$@"
 EOF
 
 cat > "$BIN/bsa-hub" <<EOF
 #!/bin/sh
+# The Hub's own installer can fail on JUCE 8.0.x; the watcher patches the
+# downloaded installer. New products are synced when the Hub closes.
+AUTO="\$HOME/.local/bin/bsa-auto-install.sh"
+if [ -x "\$AUTO" ] && ! pgrep -f 'bsa-auto-install\\.sh' >/dev/null 2>&1; then
+    setsid "\$AUTO" >"\$HOME/.bsa-auto-install.log" 2>&1 </dev/null &
+fi
 if [ -x "\$HOME/.local/bin/run-bsa-hub.sh" ]; then
-    exec "\$HOME/.local/bin/run-bsa-hub.sh" "\$@"
+    "\$HOME/.local/bin/run-bsa-hub.sh" "\$@"
+    rc=\$?
+    if [ -x "\$HOME/.local/bin/bsa-sync" ]; then
+        "\$HOME/.local/bin/bsa-sync" >/dev/null 2>&1 || true
+    fi
+    exit \$rc
 fi
 echo "run-bsa-hub.sh is missing; reinstall the BSA launcher." >&2
 exit 1
@@ -114,10 +131,13 @@ chmod +x "$BIN/ilok-license-manager" "$BIN/ilok-cloud-open" \
 
 # Keep the BSA launcher in the expected place if the repo is next to this file.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ -f "$SCRIPT_DIR/run-bsa-hub.sh" ]; then
-    cp -a "$SCRIPT_DIR/run-bsa-hub.sh" "$BIN/run-bsa-hub.sh"
-    chmod +x "$BIN/run-bsa-hub.sh"
-fi
+for f in run-bsa-hub.sh bsa-auto-install.sh bsa-sync.sh patch-juce-software.py \
+         uad-watch-install.sh uad-install-captured.sh uad-capture.sh; do
+    if [ -f "$SCRIPT_DIR/$f" ]; then
+        cp -a "$SCRIPT_DIR/$f" "$BIN/$f"
+        chmod +x "$BIN/$f" 2>/dev/null || true
+    fi
+done
 
 # ------------------------------------------------------------ desktop files
 ILM="$SLATE/drive_c/Program Files (x86)/iLok License Manager/iLok License Manager.exe"
