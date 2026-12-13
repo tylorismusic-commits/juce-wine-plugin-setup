@@ -127,6 +127,7 @@ prefix_report "$HOME/.wine-slate" "~/.wine-slate (patched: Slate/JST/UAD/Eventid
 prefix_report "$HOME/.wine-bsa" "~/.wine-bsa (patched: BSA Hub/plugins)" "patched" "BSA Hub, VC++ runtime, fonts"
 prefix_report "$HOME/.wine-eloy" "~/.wine-eloy (system + DXVK: Eloy/AudioLoom/Drumforge)" "system" "DXVK 2.7.1, vcrun2022"
 prefix_report "$HOME/.wine-ni" "~/.wine-ni (ni-wine: Kontakt 8)" "ni-wine" "ni-wine, vcrun2022"
+prefix_report "$HOME/.wine-waves" "~/.wine-waves (system: Waves Central)" "system" "PowerShell shim, .NET 10 SDK for the shim"
 
 say
 say "== Key components =="
@@ -157,6 +158,10 @@ for p in "$HOME/.wine" "$HOME/.wine-slate" "$HOME/.wine-bsa" "$HOME/.wine-eloy";
             ;;
         .wine-ni)
             [ -f "$p/drive_c/Program Files/Native Instruments/Kontakt 8/Kontakt 8.exe" ] && ok "  Kontakt 8" || warn "  Kontakt 8 (install from Native Access)"
+            ;;
+        .wine-waves)
+            find "$p/drive_c/Program Files" -maxdepth 4 -iname 'Waves Central.exe' 2>/dev/null | grep -q . && ok "  Waves Central" || warn "  Waves Central"
+            [ -f "$p/drive_c/windows/system32/WindowsPowerShell/v1.0/powershell.exe" ] && ok "  PowerShell shim" || warn "  PowerShell shim"
             ;;
     esac
     case "$base" in

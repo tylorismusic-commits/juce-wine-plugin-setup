@@ -42,6 +42,7 @@ Then:
 | **Plugins take 1–2 minutes to open** | **[OPTIMIZE.md](OPTIMIZE.md)** + `--type optimize` |
 | **Kontakt 8 / Native Instruments** | **[KONTAKT.md](KONTAKT.md)** + `--type native` |
 | **Cradle Hub / GGD browser sign-in** | **[CRADLE-GGD.md](CRADLE-GGD.md)** + `--type cradle` |
+| **Waves Central / Waves plugins** | **[WAVES.md](WAVES.md)** + `--type waves` |
 | Installing BSA Hub from the official installer | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** + `--type bsa-hub` |
 | Installing BSA plugins/Hub from scratch | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** |
 | Using a portable bundle someone built for you (Fedora 44/45) | **[FEDORA.md](FEDORA.md)** |
@@ -112,6 +113,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | **[STUDIO-SETUP.md](STUDIO-SETUP.md)** | Recommended one-day order: iLok, UAD, Slate, Kontakt, Cradle |
 | **[KONTAKT.md](KONTAKT.md)** | Kontakt 8 / Native Access via ni-wine (`~/.wine-ni`) |
 | **[CRADLE-GGD.md](CRADLE-GGD.md)** | Cradle Hub / GGD `app.cradle://` browser handler |
+| **[WAVES.md](WAVES.md)** | Waves Central, PowerShell shim, device licenses, WaveShell/VST3 |
 | **[OPTIMIZE.md](OPTIMIZE.md)** | Warming, yabridge groups, font slimming, REAPER cache cleanup |
 | **[FROM-SCRATCH.md](FROM-SCRATCH.md)** | Build the patched setup using your own BSA Hub installer |
 | **[FEDORA.md](FEDORA.md)** | Portable bundle and install steps on Fedora 44/45 |
@@ -161,6 +163,8 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `install-cradle-handler.sh` | Registers `app.cradle://` / `cradle://` so Cradle Hub and GGD sign-in returns from the browser |
 | `patch-wine-sni-bridge.py` | Hides the floating Wine tray host and fixes Noctalia/HiDPI tray menus |
 | `install-desktop-entries.sh` | Prefix-aware iLok, UA Connect, BSA Hub and Cradle launchers; removes duplicates |
+| `install-waves.sh` | Waves Central in `~/.wine-waves`, PowerShell shim, launcher, yabridge |
+| `install-waves-powershell-shim.sh` | Reports PowerShell 5.1 to Waves Central under Wine |
 | `wine-plugin-warmup.sh` | Starts Wine/PACE/UA Helper and page-caches WebView2/plugin files at login |
 | `install-wine-warmup.sh` | Installs the warm-up script and systemd user service |
 | `install-yabridge-groups.sh` | Groups UAD/BSA/Canvas plugins into shared Wine hosts |

@@ -18,6 +18,7 @@
 | **[../SLATE.md](../SLATE.md)** | Slate Digital, JST, Complete Access |
 | **[../KONTAKT.md](../KONTAKT.md)** | Kontakt 8 / Native Access |
 | **[../CRADLE-GGD.md](../CRADLE-GGD.md)** | Cradle Hub, GGD, `app.cradle://` |
+| **[../WAVES.md](../WAVES.md)** | Waves Central, PowerShell shim, device licenses |
 | **[../ELOY.md](../ELOY.md)** | Eloy Drums |
 | **[../ML-SOUND-LAB.md](../ML-SOUND-LAB.md)** | ML Sound Lab |
 | **[../FROM-SCRATCH.md](../FROM-SCRATCH.md)** | BSA from your own Hub installer |

@@ -94,6 +94,7 @@ Keep one Wine build per prefix. Never point the patched Wine at `~/.wine`.
 | `~/.wine-bsa` | patched d2d1/dcomp | BSA Hub + BSA plugins only | VC++ runtime, fonts; repacking the Hub needs .NET 10 SDK + Java |
 | `~/.wine-eloy` | system Wine + DXVK 2.7.1 | Eloy, AudioLoom, Drumforge, generic JUCE | `dxvk2071`, `vcrun2022`, fonts |
 | `~/.wine-ni` | ni-wine | Native Access, Kontakt 8 | managed by `ni-wine`; `vcrun2022`/PowerShell from that stack |
+| `~/.wine-waves` | system Wine | Waves Central / Waves plugins | PowerShell compatibility shim; .NET 10 SDK only to build it |
 
 ### Why `~/.wine` has so many winetricks packages
 

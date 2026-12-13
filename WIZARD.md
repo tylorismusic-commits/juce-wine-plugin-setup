@@ -61,6 +61,7 @@ FIX / CHECK
 | `diagnose` | all | — | prints prefixes, PACE, yabridge, and license summaries |
 | `optimize` | all | — | warm-up service, yabridge groups, font slimming, REAPER cache cleanup |
 | `desktop` | all | — | writes prefix-aware iLok, UA Connect, BSA Hub and Cradle launchers; removes Wine-generated duplicates |
+| `waves` | `~/.wine-waves` | system Wine | Waves Central, PowerShell shim, launcher, yabridgectl |
 | `smart` | varies | system or patched | detects D2D/iLok and asks where to install |
 | `bsa-hub` | `~/.wine-bsa` | patched d2d1/dcomp | installs the official Hub, then repacks/software-renders/signs it |
 | `bsa` | `~/.wine-bsa` | patched d2d1/dcomp | patches JUCE 8.0.x installers |
@@ -110,6 +111,13 @@ sh /tmp/juce-wine-setup.sh --type native
 
 ```bash
 sh /tmp/juce-wine-setup.sh --type cradle
+```
+
+**Waves Central / Waves plugins:**
+
+```bash
+sh /tmp/juce-wine-setup.sh --type waves \
+  --installer "/path/to/Install_Waves_Central.exe"
 ```
 
 **Faster loading + clean REAPER FX browser:**
@@ -162,8 +170,8 @@ See [ELOY.md](ELOY.md) for the content path and licensing.
 
 ```text
 --type NAME        check | studio | ilok | uad | native | cradle | optimize |
-                   desktop | bsa | bsa-hub | audioloom | eventide | drumforge |
-                   eloy | juce8 | juce9 | smart | diagnose
+                   desktop | bsa | bsa-hub | waves | audioloom | eventide |
+                   drumforge | eloy | juce8 | juce9 | smart | diagnose
 --installer PATH   .exe, .msi, or a folder containing one
 --content PATH     Eloy content folder (optional)
 --prefix PATH      override the prefix

@@ -139,8 +139,8 @@ Guided setup for Windows JUCE plugins under Wine. With no options it asks
 questions. Non-interactive options:
 
   --type NAME        check | studio | ilok | uad | native | cradle | optimize |
-                     desktop | bsa | bsa-hub | audioloom | eventide | drumforge |
-                     eloy | juce8 | juce9 | smart | diagnose
+                     desktop | bsa | bsa-hub | waves | audioloom | eventide |
+                     drumforge | eloy | juce8 | juce9 | smart | diagnose
   --installer PATH   vendor .exe/.msi installer (or a folder containing one)
   --content PATH     Eloy content folder (optional; copies into the prefix)
   --prefix PATH      override the Wine prefix
@@ -167,6 +167,7 @@ Types:
   diagnose   print prefix, PACE, yabridge and license status
   bsa        Black Salt Audio plugin installer (patched Wine, ~/.wine-bsa)
   bsa-hub    install + patch the official BSA Hub installer
+  waves      Waves Central + PowerShell compatibility shim in ~/.wine-waves
   audioloom  AudioLoom/Moonbase JUCE 8 (system Wine, software patch)
   eventide   Eventide JUCE 8 (system Wine, software patch)
   drumforge  Drumforge JUCE 8 (system Wine, software patch)
@@ -441,6 +442,7 @@ installer_label() {
         ilok) echo "PACE License Support" ;;
         bsa) echo "Black Salt Audio plugin" ;;
         bsa-hub) echo "Black Salt Audio Hub" ;;
+        waves) echo "Waves Central" ;;
         eloy) echo "Eloy Drums" ;;
         audioloom) echo "AudioLoom/Moonbase" ;;
         eventide) echo "Eventide" ;;
@@ -670,6 +672,7 @@ category_name() {
         slatehelp) echo "Slate / JST / iLok Cloud help" ;;
         bsa) echo "Black Salt Audio plugin" ;;
         bsa-hub) echo "Black Salt Audio Hub (install + patch)" ;;
+        waves) echo "Waves Central" ;;
         audioloom) echo "AudioLoom/Moonbase JUCE 8" ;;
         eventide) echo "Eventide JUCE 8" ;;
         drumforge) echo "Drumforge JUCE 8" ;;
@@ -710,8 +713,9 @@ What do you want to do?
   16) Diagnose my existing setup
   17) Optimize plugin load times + clean REAPER list
   18) Repair desktop launchers (iLok, UA Connect, BSA Hub, Cradle)
+  19) Waves Central (new prefix + PowerShell shim)
 EOF
-    ask "Choice [0-18]:" choice
+    ask "Choice [0-19]:" choice
     case "$choice" in
         0) TYPE=check ;;
         1) TYPE=studio ;;
@@ -732,12 +736,13 @@ EOF
         16) TYPE=diagnose ;;
         17) TYPE=optimize ;;
         18) TYPE=desktop ;;
+        19) TYPE=waves ;;
         *) die "invalid choice" ;;
     esac
 fi
 
 case "$TYPE" in
-    check|studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|desktop|bsa|bsa-hub|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
+    check|studio|ilok|uad|native|cradle|slatehelp|diagnose|optimize|desktop|bsa|bsa-hub|waves|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) ;;
     *) die "unknown --type '$TYPE' (try --help)" ;;
 esac
 
@@ -747,11 +752,12 @@ case "$TYPE" in
     native)          [ -z "$PREFIX" ] && PREFIX="$HOME/.wine-ni" ;;
     cradle)          [ -z "$PREFIX" ] && PREFIX="$HOME/.wine" ;;
     bsa-hub)         [ -z "$PREFIX" ] && PREFIX="$BSA_PREFIX" ;;
+    waves)           [ -z "$PREFIX" ] && PREFIX="$HOME/.wine-waves" ;;
 esac
 
 needs_installer() {
     case "$TYPE" in
-        bsa|bsa-hub|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) return 0 ;;
+        bsa|bsa-hub|waves|audioloom|eventide|drumforge|eloy|juce8|juce9|smart) return 0 ;;
         uad|studio)
             [ -f "$PREFIX/drive_c/Program Files/UA Connect/UA Connect.exe" ] && return 1
             return 0 ;;
@@ -816,7 +822,7 @@ esac
 choose_target
 case "$TYPE" in
     studio|ilok|uad) PATCH=0; [ -z "$PREFIX" ] && PREFIX="$SLATE_PREFIX" ;;
-    check|native|cradle|diagnose|slatehelp|optimize|desktop|bsa-hub|eloy|juce9) PATCH=0 ;;
+    check|native|cradle|diagnose|slatehelp|optimize|desktop|bsa-hub|waves|eloy|juce9) PATCH=0 ;;
 esac
 
 say "Setup plan"
@@ -927,6 +933,7 @@ EOF
 
 case "$TYPE" in
     bsa|bsa-hub) echo "  prefix:    $BSA_PREFIX (patched Wine)" ;;
+    waves) echo "  prefix:    ${PREFIX:-$HOME/.wine-waves} (system Wine)" ;;
     smart|eventide) echo "  prefix:    $PREFIX ($([ "$TARGET" = slate ] && echo patched || echo system) Wine)" ;;
     studio|ilok|uad) echo "  prefix:    ${PREFIX:-$SLATE_PREFIX} (patched Wine)" ;;
     native) echo "  prefix:    ${PREFIX:-$HOME/.wine-ni} (ni-wine)" ;;
@@ -1024,7 +1031,7 @@ fi
 preflight_safety
 check_base
 case "$TYPE" in
-    check|bsa-hub|uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize|desktop) : ;;  # no winetricks step
+    check|bsa-hub|waves|uad|ilok|studio|native|cradle|diagnose|slatehelp|optimize|desktop) : ;;  # no winetricks step
     *) if [ "$TARGET" = slate ]; then :; else ensure_current_winetricks; fi ;;
 esac
 ensure_tools
@@ -1268,6 +1275,23 @@ ensure_java() {
         apt)    cmd sudo apt-get install -y default-jre-headless ;;
         *)      die "Install Java manually, then rerun." ;;
     esac
+}
+
+install_waves() {
+    [ -z "$PREFIX" ] && PREFIX="$HOME/.wine-waves"
+    ensure_dotnet
+    if [ ! -x "$TOOLS/install-waves.sh" ]; then
+        die "install-waves.sh not found in $TOOLS"
+    fi
+    if [ "$DRY" -eq 1 ]; then
+        echo "  would run install-waves.sh --installer $INSTALLER --prefix $PREFIX"
+        return 0
+    fi
+    if [ "$NO_ASK" -eq 1 ]; then
+        "$TOOLS/install-waves.sh" --installer "$INSTALLER" --prefix "$PREFIX" --silent
+    else
+        "$TOOLS/install-waves.sh" --installer "$INSTALLER" --prefix "$PREFIX"
+    fi
 }
 
 install_bsa_hub() {
@@ -1524,6 +1548,9 @@ EOF
     desktop)
         ensure_reaper_wrapper
         install_desktop_entries
+        ;;
+    waves)
+        install_waves
         ;;
     smart|eventide)
         ensure_slate_prefix

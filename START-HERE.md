@@ -126,6 +126,7 @@ large unused fonts, and removes stale REAPER company entries.
 | Slate / JST | **[SLATE.md](SLATE.md)** |
 | Kontakt 8 / Native Instruments | `juce-wine-setup.sh --type native` + **[KONTAKT.md](KONTAKT.md)** |
 | Cradle / GGD | `juce-wine-setup.sh --type cradle` + **[CRADLE-GGD.md](CRADLE-GGD.md)** |
+| Waves Central / Waves plugins | `juce-wine-setup.sh --type waves` + **[WAVES.md](WAVES.md)** |
 | BSA Hub from the official installer | `juce-wine-setup.sh --type bsa-hub` + **[FROM-SCRATCH.md](FROM-SCRATCH.md)** |
 | BSA plugins | `juce-wine-setup.sh --type bsa` + **[FROM-SCRATCH.md](FROM-SCRATCH.md)** |
 | Eloy Drums | `juce-wine-setup.sh --type eloy` + **[ELOY.md](ELOY.md)** |
