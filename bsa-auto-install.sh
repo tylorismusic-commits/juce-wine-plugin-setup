@@ -1,23 +1,33 @@
 #!/bin/sh
-# bsa-auto-install.sh — watch the Hub downloads, patch a JUCE installer to
-# software rendering, and run it headless under the patched Wine.
+# bsa-auto-install.sh — watch the Hub downloads, patch JUCE installers to
+# software rendering, and install them under the patched Wine.
+#
+# By default it keeps watching and processes every queued download until there
+# has been no new file for BSA_IDLE_TIMEOUT seconds (default 900). That lets you
+# click Install on several BSA products in one Hub session.
 #
 # Usage:
-#   ./bsa-auto-install.sh
-#   # then click Install in the Hub
-#
-# The Hub's own attempt will still fail (it runs the unpatched installer);
-# this script installs the patched copy. Restart the Hub afterwards so it
-# detects and activates the product.
-set -eu
+#   ./bsa-auto-install.sh            # multi, idle timeout 15 min
+#   ./bsa-auto-install.sh --once     # old one-shot behavior
+#   BSA_IDLE_TIMEOUT=1800 ./bsa-auto-install.sh
+set -u
 
-case "${1:-}" in
-    -h|--help)
-        echo "Usage: $0"
-        echo "Runs a watcher, then patch+install the next Hub download."
-        echo "See BSA-INSTALLERS.md for details."
-        exit 0 ;;
-esac
+ONCE=0
+IDLE="${BSA_IDLE_TIMEOUT:-900}"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --once) ONCE=1 ;;
+        --multi) ONCE=0 ;;
+        --timeout) IDLE="${2:?--timeout needs seconds}"; shift ;;
+        -h|--help)
+            echo "Usage: $0 [--once|--multi] [--timeout seconds]"
+            echo "Runs a watcher, then patches+installs Hub downloads."
+            echo "See BSA-INSTALLERS.md for details."
+            exit 0 ;;
+        *) echo "unknown option: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
 
 PREFIX="${BSA_PREFIX:-$HOME/.wine-bsa}"
 WINE="$HOME/.local/share/wine-d2d1-dcomp/bin/wine"
@@ -37,13 +47,19 @@ DIR="$PREFIX/drive_c/users/${WUSER:-$USER}/AppData/Local/Black Salt Audio/Hub/do
 mkdir -p "$OUT"
 
 echo "Watching: $DIR"
-echo "Click Install in the Hub for the failing product now."
-echo "The Hub will report a failure; this script will then install a patched copy."
+echo "Click Install in the Hub for each product. Ctrl+C to stop."
+[ "$ONCE" -eq 1 ] && echo "One-shot mode: stops after the first installer."
+END=$(( $(date +%s) + IDLE ))
 
 while :; do
     f="$(find "$DIR" -maxdepth 1 -type f -iname '*.exe' -size +5M 2>/dev/null | head -1)"
-    [ -n "$f" ] || { sleep 0.2; continue; }
+    if [ -z "$f" ]; then
+        [ "$(date +%s)" -ge "$END" ] && break
+        sleep 0.5
+        continue
+    fi
 
+    # Wait for the download to stop growing.
     s1="$(stat -c %s "$f" 2>/dev/null || echo 0)"
     sleep 1
     s2="$(stat -c %s "$f" 2>/dev/null || echo 0)"
@@ -53,7 +69,7 @@ while :; do
     cp -a "$f" "$OUT/$base" || continue
     echo "Captured: $OUT/$base ($s2 bytes)"
 
-    # Wait for the Hub to launch/delete the original.
+    # Wait for the Hub to launch/delete its copy.
     i=0
     while [ -f "$f" ] && [ "$i" -lt 150 ]; do
         sleep 0.2
@@ -63,20 +79,29 @@ while :; do
 
     cp -a "$OUT/$base" "$OUT/$base.patched"
     if ! python3 "$PATCHER" "$OUT/$base.patched" --apply; then
-        echo "This installer does not look like JUCE 8.0.x; not patched."
-        echo "Original saved at: $OUT/$base"
-        echo "See BSA-INSTALLERS.md for other options."
-        exit 1
+        echo "Not a JUCE 8.0.x installer; leaving it for the Hub."
+        mv -f "$OUT/$base" "$OUT/$base.unpatched" 2>/dev/null || true
+        rm -f "$f" "$OUT/$base.patched" 2>/dev/null || true
+        [ "$ONCE" -eq 1 ] && exit 1
+        END=$(( $(date +%s) + IDLE ))
+        continue
     fi
 
     echo "Running patched installer headless..."
     WINE_WIN="$(WINEPREFIX="$PREFIX" "$WINEPATH" -w "$OUT/$base.patched")"
     WINEPREFIX="$PREFIX" DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True" \
-        "$WINE" "$WINE_WIN" --headless
-    echo
+        "$WINE" "$WINE_WIN" --headless || true
+    rm -f "$f" "$OUT/$base.patched" 2>/dev/null || true
     echo "Patched install finished."
-    echo "Restart the Hub so it detects and activates the product:"
-    echo "  kill the Hub, then: ~/run-bsa-hub.sh"
-    echo "Then run: yabridgectl sync"
-    exit 0
+
+    if [ "$ONCE" -eq 1 ]; then
+        echo "Restart the Hub so it detects and activates the product."
+        echo "Then run: ~/.local/bin/bsa-sync"
+        exit 0
+    fi
+    END=$(( $(date +%s) + IDLE ))
+    echo "Ready for the next BSA download..."
 done
+
+echo "No new BSA download for ${IDLE}s; watcher stopped."
+echo "Close the Hub to run bsa-sync automatically (or run bsa-sync now)."

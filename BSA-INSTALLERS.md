@@ -29,7 +29,7 @@ crashing Wine path. The installed plugin is unchanged.
 2. Copy the failing installer before the Hub deletes it.
 3. Patch the copy.
 4. Run the patched installer headless in `~/.wine-bsa`.
-5. Leave the original and patched installer in `~/BSA-installers/`.
+5. Keep the original copy in `~/BSA-installers/` (the patched copy is temporary).
 
 ### Requirements
 
@@ -46,7 +46,9 @@ chmod +x bsa-auto-install.sh
 ./bsa-auto-install.sh
 ```
 
-Then click **Install** in the Hub for the failing product.
+Then click **Install** in the Hub for each failing product. The watcher keeps
+running and processes the queue until there has been no new download for 15
+minutes (`BSA_IDLE_TIMEOUT`).
 
 What you will see:
 
@@ -68,9 +70,12 @@ bsa-sync
 
 The product should now show **Manage** with an activation check in the Hub.
 
-### Run it once per failing product
+### Multiple products at once
 
-The watcher handles one installer and exits. Run it again for the next product.
+The default is multi-product mode: queue several Install clicks in the Hub and
+the watcher handles each one. `--once` restores the old one-installer behavior.
+The desktop **Black Salt Audio Hub** launcher starts this watcher automatically
+and runs `bsa-sync` when the Hub closes.
 
 ## If the product is skipped by yabridge
 
