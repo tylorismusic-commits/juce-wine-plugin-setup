@@ -1259,8 +1259,19 @@ install_ilok() {
 
     ILOKTOOL="$PREFIX/drive_c/Program Files (x86)/iLok License Manager/iloktool.exe"
     if [ -n "$LICENSE_INSTALLER" ]; then
+        # Some current PACE installers fail under Wine (seen: exit 67 on
+        # Fedora). Continue so we can check whether iloktool actually landed,
+        # then point at the tested 5.10.5 build if it did not.
         run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
-            "$PATCHED_WINE_ROOT/bin/winepath" "$LICENSE_INSTALLER"
+            "$PATCHED_WINE_ROOT/bin/winepath" "$LICENSE_INSTALLER" || true
+        if [ "$DRY" -eq 0 ] && [ ! -f "$ILOKTOOL" ]; then
+            echo "PACE installer did not install iloktool.exe in $PREFIX." >&2
+            echo "The current installer can fail under Wine. Try the tested" >&2
+            echo "PACE License Support 5.10.5 package and choose" >&2
+            echo "'License Support Win64.exe' (not the MSI or LicenseSupport.exe):" >&2
+            echo "  $0 --type ilok --license-installer '/path/to/License Support Win64.exe'" >&2
+            exit 1
+        fi
     elif [ ! -f "$ILOKTOOL" ]; then
         echo "WARNING: PACE License Support is not installed in $PREFIX." >&2
         echo "Download the current PACE License Support from iLok.com and rerun:" >&2
@@ -1327,7 +1338,12 @@ install_uad() {
     if [ ! -f "$ILOKTOOL" ] && [ -n "$LICENSE_INSTALLER" ]; then
         say "Installing PACE first"
         run_installer "$PREFIX" "$PATCHED_WINE_ROOT/bin/wine" \
-            "$PATCHED_WINE_ROOT/bin/winepath" "$LICENSE_INSTALLER"
+            "$PATCHED_WINE_ROOT/bin/winepath" "$LICENSE_INSTALLER" || true
+        if [ "$DRY" -eq 0 ] && [ ! -f "$ILOKTOOL" ]; then
+            echo "PACE installer did not install iloktool.exe." >&2
+            echo "Use the tested PACE 5.10.5 'License Support Win64.exe' installer." >&2
+            exit 1
+        fi
     fi
     if [ ! -f "$ILOKTOOL" ]; then
         echo "WARNING: PACE is not installed in $PREFIX." >&2

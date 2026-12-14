@@ -81,13 +81,38 @@ normal if you use machine activations.
 
 ## Tested stack
 
-- PACE **License Support 5.10.5** (tested; use the current vendor build if newer)
+- PACE **License Support 5.10.5** (tested; try the current build only if it installs)
 - system Wine
 - iLok License Manager opened once after the install
 
 PACE 5.10.1 hangs under Wine 11.23. 5.10.5 starts and serves licenses. The
-wizard does not require a specific installer version; point it at whatever
-current `License Support` installer you downloaded.
+wizard does not require a specific installer version, but the **current**
+package is not always usable under Wine.
+
+### Known failure: latest installer exits 67 on Fedora 44
+
+A Fedora 44 KDE / Wine 11.20 report showed:
+
+```text
+step: installer: LicenseSupport.exe
+prefix: ~/.wine-slate
+system wine: wine-11.20 (Staging)
+patched wine: wine-11.0-1428-g72a2955fc3
+exit: 67
+```
+
+PACE never created `iloktool.exe`. If the newest package does this, use the
+tested **PACE License Support 5.10.5** package and choose its
+**`License Support Win64.exe`** entry. Do not point the wizard at
+`LicenseSupport.exe` from the newer package, and do not use the MSI.
+
+```bash
+./juce-wine-setup.sh --type ilok \
+  --license-installer "/path/to/License Support Win64.exe"
+```
+
+If the package folder has several `.exe` files, the wizard lists them; choose
+`License Support Win64.exe`, not the drivers-only/cleanup/diagnostic helpers.
 
 ## Install License Support reproducibly
 

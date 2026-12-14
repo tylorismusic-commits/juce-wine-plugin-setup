@@ -197,6 +197,10 @@ bundles; the watcher works around the missing extractor.
      --installer "/path/to/UA Connect Installer.exe" \
      --license-installer "/path/to/License Support Win64.exe"
    ```
+
+   If the current PACE package exits with code 67 or does not create
+   `iloktool.exe`, use the tested **5.10.5** `License Support Win64.exe`
+   fallback. See [PACE-ILOK.md](PACE-ILOK.md#known-failure-latest-installer-exits-67-on-fedora-44).
 4. Sign in to UA Connect and wait for PACE to be running.
 5. Click Download / Download All. The watcher installs the components.
 6. Rescan VST3.

@@ -78,6 +78,11 @@ choose from the list. Both come from the vendor. The wizard installs them into
 `~/.wine-slate`, starts PACE, installs desktop launchers, and sets up the login
 warm-up.
 
+If the PACE installer exits with code 67 or does not create iLok License
+Manager, use the tested **PACE 5.10.5** `License Support Win64.exe` instead of
+the newest package. See
+[PACE-ILOK.md](PACE-ILOK.md#known-failure-latest-installer-exits-67-on-fedora-44).
+
 Then, in iLok License Manager:
 
 1. Sign in with the account that owns your licenses.
