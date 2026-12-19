@@ -15,43 +15,45 @@ Run:
 ./setup-daw-compat.sh
 ```
 
-It writes `~/.config/environment.d/90-juce-wine.conf`, applies the environment
-to the user manager, and creates launchers for detected Ardour, Carla, Bitwig,
-Mixbus, and Waveform installs. The wizard runs this automatically for BSA and
-other categories.
+It writes `~/.config/environment.d/90-juce-wine.conf` **without** a global
+`DXVK_CONFIG`, installs a prefix/plugin-aware `~/.local/bin/wine` wrapper,
+applies the remaining environment to the user manager, and creates launchers
+for detected Ardour, Carla, Bitwig, Mixbus, and Waveform installs. The wizard
+runs this automatically for BSA and other categories.
 
 ## Required environment
 
 ```text
-DXVK_CONFIG=dxgi.enableDummyCompositionSwapchain = True
 WINELOADER=$HOME/.local/bin/wine-prefix-router
 ```
 
-- `DXVK_CONFIG` is needed by JUCE 8 plugins (AudioLoom, Eventide, Drumforge…).
+- `DXVK_CONFIG` is needed by JUCE 8 plugins (AudioLoom, Eventide, Drumforge…),
+  but it is **not** put in the session environment. `~/.local/bin/wine`, the
+  generated DAW wrappers and `wine-prefix-router` add it per launch, and strip
+  it when the plugin path is Cradle/GGD — those plugins crash with the dummy
+  composition swapchain option. Eloy/JUCE and GGD can therefore share one DAW
+  session.
 - `WINELOADER` is needed by BSA plugins so their host uses `~/.wine-bsa` with
   the patched Wine. Without it, BSA plugins use system Wine and crash.
-- Eloy/AudioLoom/non-BSA plugins use system Wine; `DXVK_CONFIG` alone is enough
-  for them.
-- `wine-prefix-router` strips `DXVK_CONFIG` for the main `~/.wine` prefix:
-  Cradle/GGD plugins crash if they inherit the dummy composition swapchain
-  option. The other prefixes keep it, so Eloy and GGD can share one REAPER
-  session (and a local `~/.local/bin/wine` wrapper should do the same for
-  standalone GGD launches).
 
 ### Option A: session environment (recommended)
 
 ```bash
 mkdir -p ~/.config/environment.d
 cat > ~/.config/environment.d/90-juce-wine.conf <<EOF
-DXVK_CONFIG=dxgi.enableDummyCompositionSwapchain = True
+WINEDEBUG=-all
+YABRIDGE_DEBUG_LEVEL=0
+DXVK_STATE_CACHE=1
+DXVK_STATE_CACHE_PATH=$HOME/.cache/dxvk
 WINELOADER=$HOME/.local/bin/wine-prefix-router
 EOF
 ```
 
-Log out and back in. Check:
+Log out and back in. Check that there is **no** global `DXVK_CONFIG`:
 
 ```bash
 systemctl --user show-environment | grep -E 'DXVK_CONFIG|WINELOADER'
+# DXVK_CONFIG should not be listed
 ```
 
 Then launch the DAW normally.

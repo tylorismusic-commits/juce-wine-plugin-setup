@@ -54,26 +54,28 @@ on Fedora, where REAPER is usually a manual install, and on Arch, where the
 package may coexist with an older `/opt` copy. Set `REAPER_BIN=/path/to/reaper`
 to force a specific binary.
 
-- **AudioLoom/Eventide/Drumforge/Eloy** use system Wine, so they only need
-  `DXVK_CONFIG`. If that variable is already in the desktop session, launching
-  REAPER directly works.
-- **Cradle/GGD plugins** in `~/.wine` need `DXVK_CONFIG` removed; they crash
-  with the dummy composition swapchain option. `wine-prefix-router` strips it
-  only for `~/.wine`, so Eloy in `~/.wine-eloy` still gets it in the same
-  REAPER session. Standalone GGD launchers need the same treatment (the local
-  `~/.local/bin/wine` wrapper strips it for `~/.wine`).
+- **AudioLoom/Eventide/Drumforge/Eloy** need `DXVK_CONFIG`. The wrapper adds it
+  for those launches; it is no longer exported globally in the desktop session.
+- **Cradle/GGD plugins** crash with `DXVK_CONFIG`. `wine-prefix-router` and the
+  prefix-aware `~/.local/bin/wine` wrapper detect GGD/Cradle plugin paths and
+  strip it, so Eloy in `~/.wine-eloy` and GGD in `~/.wine` work in the same
+  REAPER session and standalone GGD launchers are safe too.
 - **BSA plugins** also need `WINELOADER` so yabridge starts their host with the
   patched Wine. Without it, BSA plugins use system Wine and crash.
 - **Hub/installers** do not use the REAPER wrapper; they have their own
   launchers/prefixes.
 
-To make direct REAPER launches work without the wrapper, put both variables in
-the session environment and log out/in:
+`setup-daw-compat.sh` (run by the wizard) installs the router and wrapper and
+writes only the non-DXVK session environment. For direct REAPER launches,
+log out/in after running it, or put only these variables in the session:
 
 ```bash
 mkdir -p ~/.config/environment.d
 cat > ~/.config/environment.d/90-juce-wine.conf <<EOF
-DXVK_CONFIG=dxgi.enableDummyCompositionSwapchain = True
+WINEDEBUG=-all
+YABRIDGE_DEBUG_LEVEL=0
+DXVK_STATE_CACHE=1
+DXVK_STATE_CACHE_PATH=$HOME/.cache/dxvk
 WINELOADER=$HOME/.local/bin/wine-prefix-router
 EOF
 ```
@@ -82,11 +84,11 @@ Check after logging in:
 
 ```bash
 systemctl --user show-environment | grep -E 'DXVK_CONFIG|WINELOADER'
+# DXVK_CONFIG must not be present
 ```
 
-For only non-BSA plugins, `DXVK_CONFIG` alone is enough; omit `WINELOADER`.
 The wrapper remains the simplest and least invasive option because it scopes
-both variables to REAPER.
+`DXVK_CONFIG` to the actual plugin launch.
 
 
 
@@ -98,9 +100,11 @@ read. The setting has to be in the **DAW process environment**:
 DXVK_CONFIG="dxgi.enableDummyCompositionSwapchain = True"
 ```
 
-The setup script writes this to `~/.config/environment.d/90-juce-wine.conf`, so
-every DAW started in your session inherits it. The optional REAPER wrapper does
-the same thing for REAPER explicitly.
+The setup scripts do **not** put `DXVK_CONFIG` in the session environment:
+Cradle/GGD plugins crash if they inherit it. Instead, `~/.local/bin/wine`,
+`wine-prefix-router`, and the optional REAPER wrapper add it per launch for
+JUCE plugins and strip it when the target is Cradle/GGD. The router also
+handles the JUCE prefixes (such as `~/.wine-eloy`).
 
 ### Why DXVK 2.7.1 specifically
 
@@ -213,7 +217,7 @@ the software patch is not.
 
 | File | Purpose |
 | --- | --- |
-| `setup-juce-wine-plugins.sh` | Installs DXVK 2.7.1, the environment variable, the browser redirect, `fix-x-focus`, yabridge setup, optional REAPER wrapper, optional MSI and plugin patches |
+| `setup-juce-wine-plugins.sh` | Installs DXVK 2.7.1, the prefix-aware wine wrapper/router, the browser redirect, `fix-x-focus`, yabridge setup, optional REAPER wrapper, optional MSI and plugin patches |
 | `patch-juce-software.py` | Patches one JUCE 8.0.x plugin binary to use the software renderer; keeps `.orig`; supports `--revert` |
 | `HOW-IT-WORKS.md` | This explanation |
 
@@ -236,7 +240,8 @@ cd ~
 What that command does:
 
 - repairs `~/.wine` (DXVK 2.7.1, VC++ runtime, Windows 10 mode)
-- writes the session-wide `DXVK_CONFIG`
+- writes the session environment (without global `DXVK_CONFIG`) and installs
+  the prefix/plugin-aware wine wrapper/router
 - installs the browser redirect and `fix-x-focus`
 - registers the prefix with yabridgectl and syncs
 - creates the optional REAPER wrapper (`--reaper`)

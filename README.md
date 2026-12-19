@@ -158,7 +158,7 @@ Eloy helper or the wizard; `.wine-bsa` is separate and reserved for BSA.
 | `build-hub-unpacked.sh` | Extracts, patches, installs, and signs the repacked Hub |
 | `sign-hub.sh` | Creates the local `Moonbase LLC` signing certificate |
 | `run-bsa-hub.sh` | Launches the Hub in `~/.wine-bsa` |
-| `setup-daw-compat.sh` | Writes session env + launchers for Ardour/Carla/Bitwig/Mixbus/Waveform |
+| `setup-daw-compat.sh` | Writes non-DXVK session env, installs the prefix-aware wine wrapper and launchers for Ardour/Carla/Bitwig/Mixbus/Waveform |
 | `check-ilok.sh` | Diagnoses iLok/PACE plugins; uses the patched Wine for `.wine-slate`/`.wine-bsa` |
 | `slate-versions.sh` | Lists current Slate/Kilohearts builds and direct-download links |
 | `slate-cpu-render.sh` | Forces Slate plugins with the setting to CPU rendering (fixes Infinity EQ 2) |

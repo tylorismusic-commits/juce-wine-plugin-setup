@@ -18,21 +18,14 @@ case " $* " in
 esac
 
 # Cradle/GGD plugins crash when DXVK's dummy composition swapchain option is
-# inherited. Strip it for the main prefix; keep it for the JUCE prefixes.
-if [ "$use_patched" -eq 0 ]; then
-    main=0
-    case "${WINEPREFIX%/}" in
-        ""|"$HOME/.wine") main=1 ;;
-    esac
-    case " $* " in
-        *"$HOME/.wine/"*) main=1 ;;
-    esac
-    if [ "$main" -eq 1 ]; then
-        unset DXVK_CONFIG
-    else
-        export DXVK_CONFIG="${DXVK_CONFIG:-dxgi.enableDummyCompositionSwapchain = True}"
-    fi
-fi
+# inherited. Detect them by the plugin path yabridge passes in the arguments;
+# JUCE plugins in the same or another prefix keep the setting.
+case " $* " in
+    *"Program Files"*[Gg][Gg][Dd]*|*"Program Files"*[Cc][Rr][Aa][Dd][Ll][Ee]*|*"Program Files"*[Gg][Ee][Tt][Gg][Oo][Oo][Dd]*)
+        unset DXVK_CONFIG ;;
+    *)
+        export DXVK_CONFIG="${DXVK_CONFIG:-dxgi.enableDummyCompositionSwapchain = True}" ;;
+esac
 
 if [ "$use_patched" -eq 1 ]; then
     # Never let the patched Wine fall back to the default ~/.wine prefix.
