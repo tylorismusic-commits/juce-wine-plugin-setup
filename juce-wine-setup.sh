@@ -357,9 +357,14 @@ new_prefix() {
 }
 
 ensure_router() {
-    [ -f "$HOME/.local/bin/wine-prefix-router" ] && return
+    [ -f "$TOOLS/wine-prefix-router" ] || return 0
     mkdir -p "$HOME/.local/bin"
     [ "$DRY" -eq 1 ] && { echo "  would install ~/.local/bin/wine-prefix-router"; return; }
+    if [ -f "$HOME/.local/bin/wine-prefix-router" ] &&
+       ! cmp -s "$TOOLS/wine-prefix-router" "$HOME/.local/bin/wine-prefix-router"; then
+        cp -a "$HOME/.local/bin/wine-prefix-router" \
+            "$HOME/.local/bin/wine-prefix-router.bak.$(date +%s)" 2>/dev/null || true
+    fi
     cp -a "$TOOLS/wine-prefix-router" "$HOME/.local/bin/wine-prefix-router"
     chmod +x "$HOME/.local/bin/wine-prefix-router"
 }
