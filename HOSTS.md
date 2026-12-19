@@ -32,6 +32,11 @@ WINELOADER=$HOME/.local/bin/wine-prefix-router
   the patched Wine. Without it, BSA plugins use system Wine and crash.
 - Eloy/AudioLoom/non-BSA plugins use system Wine; `DXVK_CONFIG` alone is enough
   for them.
+- `wine-prefix-router` strips `DXVK_CONFIG` for the main `~/.wine` prefix:
+  Cradle/GGD plugins crash if they inherit the dummy composition swapchain
+  option. The other prefixes keep it, so Eloy and GGD can share one REAPER
+  session (and a local `~/.local/bin/wine` wrapper should do the same for
+  standalone GGD launches).
 
 ### Option A: session environment (recommended)
 

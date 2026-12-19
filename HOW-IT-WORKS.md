@@ -57,6 +57,11 @@ to force a specific binary.
 - **AudioLoom/Eventide/Drumforge/Eloy** use system Wine, so they only need
   `DXVK_CONFIG`. If that variable is already in the desktop session, launching
   REAPER directly works.
+- **Cradle/GGD plugins** in `~/.wine` need `DXVK_CONFIG` removed; they crash
+  with the dummy composition swapchain option. `wine-prefix-router` strips it
+  only for `~/.wine`, so Eloy in `~/.wine-eloy` still gets it in the same
+  REAPER session. Standalone GGD launchers need the same treatment (the local
+  `~/.local/bin/wine` wrapper strips it for `~/.wine`).
 - **BSA plugins** also need `WINELOADER` so yabridge starts their host with the
   patched Wine. Without it, BSA plugins use system Wine and crash.
 - **Hub/installers** do not use the REAPER wrapper; they have their own
